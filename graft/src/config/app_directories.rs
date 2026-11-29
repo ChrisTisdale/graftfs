@@ -39,7 +39,7 @@ const DEFAULT_CONFIG_PATH: &str = "~/.config/";
 const DEFAULT_CONFIG_PATH: &str = "~\\AppData\\Roaming";
 
 #[cfg(unix)]
-const LOG_PATH_ENV_VAR: &str = "XDG_DATA_HOME";
+const LOG_PATH_ENV_VAR: &str = "XDG_STATE_HOME";
 
 #[cfg(target_os = "windows")]
 const LOG_PATH_ENV_VAR: &str = "LOCALAPPDATA";
@@ -48,7 +48,7 @@ const LOG_PATH_ENV_VAR: &str = "LOCALAPPDATA";
 const DEFAULT_LOG_PATH: &str = "~/Library/Application Support/";
 
 #[cfg(all(unix, not(target_os = "macos")))]
-const DEFAULT_LOG_PATH: &str = "~/.local/share/";
+const DEFAULT_LOG_PATH: &str = "~/.local/state/";
 
 #[cfg(target_os = "windows")]
 const DEFAULT_LOG_PATH: &str = "~\\AppData\\Local";
