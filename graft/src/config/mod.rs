@@ -1708,6 +1708,8 @@ mod tests {
         FolderConflictStrategy::Replace
     )]
     #[case("folder_conflict_strategy = 1", FolderConflictStrategy::Replace)]
+    #[case("folder_conflict_strategy = \"adopt\"", FolderConflictStrategy::Adopt)]
+    #[case("folder_conflict_strategy = 2", FolderConflictStrategy::Adopt)]
     fn toml_folder_conflict_strategy(
         #[values(ConfigFileVersion::V1, ConfigFileVersion::V2)] version: ConfigFileVersion,
         #[case] setting: &str,

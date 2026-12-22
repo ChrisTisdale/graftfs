@@ -329,11 +329,15 @@ Colors can be specified as either a string (e.g., 'Green') or a hex code (e.g., 
   - Possible values: 'stop', 'skip', 'adopt', 'replace'
 - `folder_conflict_strategy`: The strategy to use when a folder in the package already exists as a folder in the target
   (default: 'merge'). `conflict_strategy` does not apply to this case.
-  - Possible values: 'merge', 'replace'
+  - Possible values: 'merge', 'replace', 'adopt'
   - 'merge' keeps the existing folder and stows the items inside it
   - 'replace' removes the existing folder and links to the package folder. Files that are in both are replaced by the
-    package version. If the folder has anything that is not in the package, it is merged instead so nothing is lost.
-    This has no effect with `--no-folding`
+    package version. If the folder has anything that is not in the package, it is merged instead so nothing is lost
+  - 'adopt' replaces the package folder with the contents of the existing folder, then links to it. Files that are only
+    in the package folder are deleted, except for ignored files. This only applies to folders that match an override
+    pattern, for example `--folder-conflict-strategy adopt --override '.*/\.config/nvim'`, so shared folders like
+    `~/.config` are not moved into a package. Folders with links to other locations are merged instead
+  - 'replace' and 'adopt' have no effect with `--no-folding`
 - `printing_enabled`: Whether to enable printing detailed information for stowing or unstowing.
 
 ### Version 1 Configuration Options
@@ -410,11 +414,15 @@ Colors can be specified as either a string (e.g., 'Green') or a hex code (e.g., 
   - Possible values: 'stop', 'skip', 'adopt', 'replace'
 - `folder_conflict_strategy`: The strategy to use when a folder in the package already exists as a folder in the target
   (default: 'merge'). `conflict_strategy` does not apply to this case.
-  - Possible values: 'merge', 'replace'
+  - Possible values: 'merge', 'replace', 'adopt'
   - 'merge' keeps the existing folder and stows the items inside it
   - 'replace' removes the existing folder and links to the package folder. Files that are in both are replaced by the
-    package version. If the folder has anything that is not in the package, it is merged instead so nothing is lost.
-    This has no effect with `--no-folding`
+    package version. If the folder has anything that is not in the package, it is merged instead so nothing is lost
+  - 'adopt' replaces the package folder with the contents of the existing folder, then links to it. Files that are only
+    in the package folder are deleted, except for ignored files. This only applies to folders that match an override
+    pattern, for example `--folder-conflict-strategy adopt --override '.*/\.config/nvim'`, so shared folders like
+    `~/.config` are not moved into a package. Folders with links to other locations are merged instead
+  - 'replace' and 'adopt' have no effect with `--no-folding`
 - `printing_enabled`: Whether to enable printing detailed information for stowing or unstowing.
 
 ### Configuration Location

@@ -103,6 +103,7 @@ pub enum FolderConflictStrategy {
     #[default]
     Merge,
     Replace,
+    Adopt,
 }
 
 impl FromStr for FolderConflictStrategy {
@@ -112,6 +113,7 @@ impl FromStr for FolderConflictStrategy {
         match s {
             s if s.eq_ignore_ascii_case("merge") => Ok(Self::Merge),
             s if s.eq_ignore_ascii_case("replace") => Ok(Self::Replace),
+            s if s.eq_ignore_ascii_case("adopt") => Ok(Self::Adopt),
             _ => Err(
                 FolderConflictStrategyError::InvalidFolderConflictStrategyString {
                     strategy: s.to_string(),
@@ -128,6 +130,7 @@ impl TryFrom<i64> for FolderConflictStrategy {
         match value {
             0 => Ok(Self::Merge),
             1 => Ok(Self::Replace),
+            2 => Ok(Self::Adopt),
             _ => Err(FolderConflictStrategyError::InvalidFolderConflictStrategy { strategy: value }),
         }
     }
@@ -141,13 +144,14 @@ impl Serialize for FolderConflictStrategy {
         serializer.serialize_str(match self {
             Self::Merge => "merge",
             Self::Replace => "replace",
+            Self::Adopt => "adopt",
         })
     }
 }
 
 impl<'de> Deserialize<'de> for FolderConflictStrategy {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_any(StringOrI64Visitor::<Self>::new("merge or replace"))
+        deserializer.deserialize_any(StringOrI64Visitor::<Self>::new("merge or replace or adopt"))
     }
 }
 
@@ -156,6 +160,7 @@ impl Display for FolderConflictStrategy {
         match self {
             Self::Merge => write!(f, "merge"),
             Self::Replace => write!(f, "replace"),
+            Self::Adopt => write!(f, "adopt"),
         }
     }
 }
@@ -493,6 +498,7 @@ mod tests {
     #[rstest]
     #[case("merge", 0, FolderConflictStrategy::Merge)]
     #[case("Replace", 1, FolderConflictStrategy::Replace)]
+    #[case("adopt", 2, FolderConflictStrategy::Adopt)]
     fn folder_conflict_strategy_from_values(
         #[case] text: &str,
         #[case] number: i64,

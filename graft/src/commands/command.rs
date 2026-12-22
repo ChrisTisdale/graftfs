@@ -24,6 +24,7 @@ use crate::config::path_resolver::path_relative_from;
 use crate::config::{ConflictStrategy, FolderConflictStrategy, LinkingStrategy};
 use grep::matcher::Matcher;
 use snafu::ResultExt;
+use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 use std::fmt::{Debug, Display, Formatter};
 use std::path::{Path, PathBuf};
@@ -399,9 +400,7 @@ impl<TCommand: CommandOperation> Command<TCommand> {
             info!(path = ?full_path, "Skipping existing symlink");
             Ok(())
         } else if operation.is_directory(&item) && operation.is_directory(full_path) {
-            if Self::should_replace_folder(&item, full_path, package, operation)? {
-                info!(existing = ?full_path, item = ?item, "Replacing existing folder");
-                Self::remove_folder(full_path, operation)?;
+            if Self::handle_existing_folder(&item, full_path, package, operation)? {
                 return Self::link_files(&item, target, full_path, package, operation);
             }
 
@@ -423,14 +422,14 @@ impl<TCommand: CommandOperation> Command<TCommand> {
         }
     }
 
-    fn should_replace_folder(
+    fn handle_existing_folder(
         item: &Path,
         full_path: &Path,
         package: &StowPackage<StowData>,
-        operation: &TCommand,
+        operation: &mut TCommand,
     ) -> Result<bool, CommandError> {
         let options = &package.data.options;
-        if options.folder_conflict_strategy != FolderConflictStrategy::Replace
+        if options.folder_conflict_strategy == FolderConflictStrategy::Merge
             || options.no_folding
             || operation.is_symlink(full_path)
             || operation.read_link(full_path)? == item
@@ -438,12 +437,106 @@ impl<TCommand: CommandOperation> Command<TCommand> {
             return Ok(false);
         }
 
-        if let Some(extra) = Self::find_unmanaged_item(item, full_path, package, operation)? {
-            warn!(path = ?full_path, unmanaged = ?extra, "Folder has items that are not in the package.  Merging instead of replacing");
-            return Ok(false);
+        match options.folder_conflict_strategy {
+            FolderConflictStrategy::Merge => Ok(false),
+            FolderConflictStrategy::Replace => {
+                if let Some(extra) = Self::find_unmanaged_item(item, full_path, package, operation)? {
+                    warn!(path = ?full_path, unmanaged = ?extra, "Folder has items that are not in the package.  Merging instead of replacing");
+                    return Ok(false);
+                }
+
+                info!(existing = ?full_path, item = ?item, "Replacing existing folder");
+                Self::remove_folder(full_path, operation)?;
+                Ok(true)
+            }
+            FolderConflictStrategy::Adopt => {
+                if !Self::should_override(full_path, &options.filter) {
+                    warn!(path = ?full_path, "Folder does not match an override.  Merging instead of adopting");
+                    return Ok(false);
+                }
+
+                if let Some(invalid) = Self::find_unadoptable_item(item, full_path, operation)? {
+                    warn!(path = ?full_path, item = ?invalid, "Folder has an item that cannot be adopted.  Merging instead of adopting");
+                    return Ok(false);
+                }
+
+                info!(existing = ?full_path, item = ?item, "Adopting existing folder");
+                Self::adopt_folder(item, full_path, package, operation)?;
+                Ok(true)
+            }
+        }
+    }
+
+    fn find_unadoptable_item(
+        item: &Path,
+        existing: &Path,
+        operation: &TCommand,
+    ) -> Result<Option<PathBuf>, CommandError> {
+        for entry in operation.read_directory(existing)? {
+            let entry = entry?;
+            let Some(source) = entry.file_name().map(|name| item.join(name)) else {
+                return Ok(Some(entry));
+            };
+
+            if operation.is_symlink(&entry) {
+                if operation.read_link(&entry).is_ok_and(|p| p == source) {
+                    continue;
+                }
+
+                return Ok(Some(entry));
+            }
+
+            let is_directory = operation.is_directory(&entry);
+            if (!is_directory && !operation.is_file(&entry))
+                || operation.is_symlink(&source)
+                || (operation.exists(&source) && is_directory != operation.is_directory(&source))
+            {
+                return Ok(Some(entry));
+            }
+
+            if is_directory && let Some(invalid) = Self::find_unadoptable_item(&source, &entry, operation)? {
+                return Ok(Some(invalid));
+            }
         }
 
-        Ok(true)
+        Ok(None)
+    }
+
+    fn adopt_folder(
+        item: &Path,
+        existing: &Path,
+        package: &StowPackage<StowData>,
+        operation: &mut TCommand,
+    ) -> Result<(), CommandError> {
+        let mut adopted = HashSet::new();
+        for entry in operation.read_directory(existing)? {
+            let entry = entry?;
+            let Some(name) = entry.file_name() else {
+                continue;
+            };
+
+            let source = item.join(name);
+            adopted.insert(source.clone());
+            if operation.is_symlink(&entry) {
+                operation.remove_link(&entry)?;
+            } else if operation.is_directory(&entry) && operation.is_directory(&source) {
+                Self::adopt_folder(&source, &entry, package, operation)?;
+            } else {
+                operation.move_item(&entry, &source)?;
+            }
+        }
+
+        for entry in operation.read_directory(item)? {
+            let entry = entry?;
+            if adopted.contains(&entry) || Self::is_item_ignored(&entry, package) {
+                continue;
+            }
+
+            info!(path = ?entry, "Removing package item that is not in the adopted folder");
+            Self::remove_entry(&entry, operation)?;
+        }
+
+        operation.remove_item(existing)
     }
 
     fn find_unmanaged_item(
@@ -483,16 +576,20 @@ impl<TCommand: CommandOperation> Command<TCommand> {
     fn remove_folder(folder: &Path, operation: &mut TCommand) -> Result<(), CommandError> {
         for entry in operation.read_directory(folder)? {
             let entry = entry?;
-            if operation.is_symlink(&entry) {
-                operation.remove_link(&entry)?;
-            } else if operation.is_directory(&entry) {
-                Self::remove_folder(&entry, operation)?;
-            } else {
-                operation.remove_item(&entry)?;
-            }
+            Self::remove_entry(&entry, operation)?;
         }
 
         operation.remove_item(folder)
+    }
+
+    fn remove_entry(entry: &Path, operation: &mut TCommand) -> Result<(), CommandError> {
+        if operation.is_symlink(entry) {
+            operation.remove_link(entry)
+        } else if operation.is_directory(entry) {
+            Self::remove_folder(entry, operation)
+        } else {
+            operation.remove_item(entry)
+        }
     }
 
     fn handle_conflict(
@@ -685,7 +782,6 @@ mod tests {
     use super::*;
     use crate::commands::{CommandBuildError, CommandBuilder, CommandOperationImpl};
     use rstest::rstest;
-    use std::collections::HashSet;
     use std::error::Error;
     use std::sync::{LazyLock, Mutex, MutexGuard};
     use std::{env, fs, vec};
@@ -1092,6 +1188,122 @@ mod tests {
         assert!(!folder.is_symlink());
         assert!(folder.join("file1.txt").is_symlink());
         drop(setup);
+    }
+
+    struct AdoptSetup {
+        root: StowSetup,
+        package: PathBuf,
+        target: PathBuf,
+    }
+
+    impl AdoptSetup {
+        fn new(name: &str) -> Self {
+            let root = StowSetup::new_with_data(name, "folding_test").unwrap();
+            let package = root.setup_path.join("package");
+            let target = root.setup_path.join("target");
+            fs::create_dir_all(package.join("app/sub")).unwrap();
+            fs::create_dir_all(target.join("app/sub")).unwrap();
+            fs::write(package.join("app/shared"), "package").unwrap();
+            fs::write(package.join("app/linked"), "linked").unwrap();
+            fs::write(package.join("app/package-only"), "package").unwrap();
+            fs::write(package.join("app/ignored"), "ignored").unwrap();
+            fs::write(target.join("app/shared"), "live").unwrap();
+            fs::write(target.join("app/sub/live-only"), "live").unwrap();
+            Self {
+                root,
+                package,
+                target,
+            }
+        }
+
+        fn stow(&self, pattern: Option<&str>, simulate: bool) {
+            let mut builder = CommandBuilder::<CommandOperationImpl>::new()
+                .with_target(self.target.clone())
+                .with_packages(vec![self.package.clone()]);
+            if simulate {
+                builder = builder.simulate(crate::commands::ColorSupport::None);
+            }
+
+            let mut builder = builder
+                .stow()
+                .with_ignored_item("^/app/ignored".to_string())
+                .with_conflict_strategy(ConflictStrategy::Skip)
+                .with_folder_conflict_strategy(FolderConflictStrategy::Adopt);
+            if let Some(pattern) = pattern {
+                builder = builder.with_override_item(pattern.to_string());
+            }
+
+            builder.build().unwrap().execute().unwrap();
+        }
+    }
+
+    #[cfg(unix)]
+    #[rstest]
+    fn folder_conflict_adopt_replaces_package_folder_test() {
+        let setup = AdoptSetup::new("folder_adopt_test");
+        std::os::unix::fs::symlink(
+            setup.package.join("app/linked"),
+            setup.target.join("app/linked"),
+        )
+        .unwrap();
+
+        setup.stow(Some(".*/target/app"), false);
+
+        let app = setup.package.join("app");
+        assert!(setup.target.join("app").is_symlink());
+        assert_eq!(setup.target.join("app").canonicalize().unwrap(), app);
+        assert_eq!(fs::read_to_string(app.join("shared")).unwrap(), "live");
+        assert_eq!(
+            fs::read_to_string(app.join("sub/live-only")).unwrap(),
+            "live"
+        );
+        assert!(!app.join("linked").is_symlink());
+        assert_eq!(fs::read_to_string(app.join("linked")).unwrap(), "linked");
+        assert!(!app.join("package-only").exists());
+        assert!(app.join("ignored").exists());
+        drop(setup.root);
+    }
+
+    #[rstest]
+    #[case::not_overridden("folder_adopt_not_overridden_test", None, false)]
+    #[case::simulated("folder_adopt_simulated_test", Some(".*/target/app"), true)]
+    fn folder_conflict_adopt_keeps_folder_test(
+        #[case] name: &str,
+        #[case] pattern: Option<&str>,
+        #[case] simulate: bool,
+    ) {
+        let setup = AdoptSetup::new(name);
+
+        setup.stow(pattern, simulate);
+
+        let app = setup.package.join("app");
+        assert!(!setup.target.join("app").is_symlink());
+        assert_eq!(
+            fs::read_to_string(setup.target.join("app/shared")).unwrap(),
+            "live"
+        );
+        assert_eq!(fs::read_to_string(app.join("shared")).unwrap(), "package");
+        assert!(app.join("package-only").exists());
+        assert!(!app.join("sub/live-only").exists());
+        drop(setup.root);
+    }
+
+    #[cfg(unix)]
+    #[rstest]
+    fn folder_conflict_adopt_rejects_foreign_links_test() {
+        let setup = AdoptSetup::new("folder_adopt_foreign_link_test");
+        let link = setup.target.join("app/sub/foreign");
+        std::os::unix::fs::symlink("somewhere-else", &link).unwrap();
+
+        setup.stow(Some(".*/target/app"), false);
+
+        assert!(!setup.target.join("app").is_symlink());
+        assert!(link.is_symlink());
+        assert_eq!(
+            fs::read_to_string(setup.package.join("app/shared")).unwrap(),
+            "package"
+        );
+        drop(setup.root);
     }
 
     #[rstest]

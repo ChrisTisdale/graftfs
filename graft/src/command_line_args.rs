@@ -212,7 +212,7 @@ struct StowArgs {
     #[arg(
         long = "folder-conflict-strategy",
         ignore_case = true,
-        help = "Specify the conflict strategy for folders that already exist in the target.",
+        help = "Specify the conflict strategy for folders that already exist in the target. The adopt strategy only applies to folders that match an override pattern.",
         value_name = "STRATEGY"
     )]
     folder_conflict_strategy: Option<FolderConflictStrategy>,
