@@ -621,6 +621,27 @@ impl Iterator for DirectoryReader {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn is_link_source_directory(source: &Path, link: &Path) -> bool {
+    let parent = link.parent().unwrap_or_else(|| Path::new(""));
+    let parent = parent
+        .canonicalize()
+        .unwrap_or_else(|_| parent.to_path_buf());
+    parent.join(source).is_dir()
+}
+
+#[cfg(unix)]
+fn is_removed_as_directory(target: &Path) -> bool {
+    fs::symlink_metadata(target).is_ok_and(|meta| meta.is_dir())
+}
+
+#[cfg(target_os = "windows")]
+fn is_removed_as_directory(target: &Path) -> bool {
+    use os::windows::fs::FileTypeExt;
+
+    fs::symlink_metadata(target).is_ok_and(|meta| meta.is_dir() || meta.file_type().is_symlink_dir())
+}
+
 impl CommandOperation for CommandOperationImpl {
     type Item = DirectoryReader;
 
@@ -647,7 +668,7 @@ impl CommandOperation for CommandOperationImpl {
         match self {
             Self::Default(color) => {
                 color.print_link_text(item, target);
-                if self.is_directory(item) {
+                if is_link_source_directory(item, target) {
                     os::windows::fs::symlink_dir(item, target).with_context(|_| SymLinkSnafu {
                         target: item.display().to_string(),
                         destination: target.display().to_string(),
@@ -697,7 +718,7 @@ impl CommandOperation for CommandOperationImpl {
         match self {
             Self::Default(color) => {
                 color.print_unlink_text(entry_path);
-                if self.is_directory(entry_path) {
+                if is_removed_as_directory(entry_path) {
                     fs::remove_dir(entry_path).with_context(|_| DirectoryRemoveSnafu {
                         directory: entry_path.display().to_string(),
                     })?;
@@ -717,7 +738,7 @@ impl CommandOperation for CommandOperationImpl {
         match self {
             Self::Default(color) => {
                 color.print_remove_text(target);
-                if self.is_directory(target) && (cfg!(windows) || !self.is_symlink(target)) {
+                if is_removed_as_directory(target) {
                     info!(path = ?target, "Deleting directory");
                     fs::remove_dir(target).with_context(|_| DirectoryRemoveSnafu {
                         directory: target.display().to_string(),

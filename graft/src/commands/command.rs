@@ -790,7 +790,7 @@ mod tests {
     use crate::commands::{CommandBuildError, CommandBuilder, CommandOperationImpl};
     use rstest::rstest;
     use std::error::Error;
-    use std::sync::{LazyLock, Mutex, MutexGuard};
+    use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
     use std::{env, fs, vec};
 
     static TEST_SYNC: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
@@ -824,7 +824,7 @@ mod tests {
                 fs::create_dir_all(&setup_path)?;
             }
 
-            let guard = TEST_SYNC.lock()?;
+            let guard = TEST_SYNC.lock().unwrap_or_else(PoisonError::into_inner);
 
             Ok(Self {
                 setup_path: setup_path.canonicalize()?,
@@ -1194,6 +1194,30 @@ mod tests {
 
         assert!(!folder.is_symlink());
         assert!(folder.join("file1.txt").is_symlink());
+        drop(setup);
+    }
+
+    #[rstest]
+    #[case::remove_link("dangling_folder_remove_link_test", false)]
+    #[case::remove_item("dangling_folder_remove_item_test", true)]
+    fn relative_folder_link_test(#[case] name: &str, #[case] as_item: bool) {
+        let setup = StowSetup::new_with_data(name, "folding_test").unwrap();
+        let source = setup.setup_path.join("source");
+        let link = setup.setup_path.join("link");
+        fs::create_dir_all(&source).unwrap();
+
+        let mut op = CommandOperationImpl::Default(None);
+        op.link_item(Path::new("source"), &link).unwrap();
+        assert_eq!(link.canonicalize().unwrap(), source);
+
+        fs::remove_dir(&source).unwrap();
+        if as_item {
+            op.remove_item(&link).unwrap();
+        } else {
+            op.remove_link(&link).unwrap();
+        }
+
+        assert!(!link.is_symlink());
         drop(setup);
     }
 
