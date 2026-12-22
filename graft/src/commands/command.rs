@@ -400,7 +400,7 @@ impl<TCommand: CommandOperation> Command<TCommand> {
             path: item.display().to_string(),
         })?;
 
-        if operation.is_symlink(full_path) && operation.read_link(full_path)? == item {
+        if operation.is_symlink(full_path) && operation.read_link(full_path).is_ok_and(|p| p == item) {
             info!(path = ?full_path, "Skipping existing symlink");
             Ok(())
         } else if operation.is_directory(&item) && operation.is_directory(full_path) {
@@ -1340,6 +1340,37 @@ mod tests {
                 .canonicalize()
                 .unwrap()
         );
+        drop(setup);
+    }
+
+    #[cfg(unix)]
+    #[rstest]
+    #[case::stop("dangling_stop_test", ConflictStrategy::Stop)]
+    #[case::skip("dangling_skip_test", ConflictStrategy::Skip)]
+    #[case::replace("dangling_replace_test", ConflictStrategy::Replace)]
+    fn dangling_link_uses_conflict_strategy_test(#[case] name: &str, #[case] strategy: ConflictStrategy) {
+        let setup = StowSetup::new_with_data(name, "conflict_test").unwrap();
+        let link = setup.setup_path.join("conflict-file.txt");
+        std::os::unix::fs::symlink("missing", &link).unwrap();
+
+        let result = setup
+            .default_builder()
+            .stow()
+            .with_conflict_strategy(strategy)
+            .build()
+            .unwrap()
+            .execute();
+
+        match strategy {
+            ConflictStrategy::Stop => assert!(matches!(
+                result,
+                Err(CommandError::DirectoryEntryAlreadyExists { .. })
+            )),
+            _ => assert!(result.is_ok(), "{result:?}"),
+        }
+
+        assert_eq!(link.exists(), strategy == ConflictStrategy::Replace);
+        assert!(link.is_symlink());
         drop(setup);
     }
 

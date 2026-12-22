@@ -328,7 +328,7 @@ pub trait CommandOperation {
     ///
     /// # Returns
     ///
-    /// * `true` if the specified path exists in the filesystem.
+    /// * `true` if the specified path exists in the filesystem.  This includes links to a path that does not exist.
     /// * `false` if the specified path does not exist.
     ///
     /// # Examples
@@ -583,7 +583,7 @@ impl SimulatedData {
             }
         }
 
-        if fs::exists(&target).unwrap_or(false) {
+        if fs::symlink_metadata(&target).is_ok() {
             return true;
         }
 
@@ -804,7 +804,7 @@ impl CommandOperation for CommandOperationImpl {
 
     fn exists(&self, target: &Path) -> bool {
         match self {
-            Self::Default(_) => fs::exists(target).unwrap_or(false),
+            Self::Default(_) => fs::symlink_metadata(target).is_ok(),
             Self::Simulated(data) => data.exists(target),
         }
     }
