@@ -5,6 +5,85 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.8.0 (2026-12-22)
+
+### Chore
+
+ - <csr-id-7aa3ff955e2270de7888e24dc1a887a2fec6120f/> Updating dependencies
+   Updating to the latest dependencies
+
+### New Features
+
+ - <csr-id-1297b0f1631f99eb9f8f2d9fb15628ee208c8c8d/> Adding adopt to the folder conflict strategy
+   Using adopt replaces the package folder with the contents of the existing
+   folder and then links to it.  It only applies to folders that match an
+   override pattern so shared folders like ~/.config are never moved into a
+   package by accident.
+ - <csr-id-08ae0300f2f8e5ee0a2a00db5c699bae67b7cc49/> Adding folder conflict strategy
+   Adding an opt-in folder_conflict_strategy setting, with a matching
+   --folder-conflict-strategy command line override.  The default, merge,
+   keeps the current behavior.  Using replace links the folder itself, but
+   only when everything in the existing folder is also in the package.
+
+### Bug Fixes
+
+ - <csr-id-4e824cc2073d1b42fdb96029ec3137f5d1bfba81/> Addressing short links to folders being broken on Windows
+   A short link to a folder was created as a file link on Windows since the
+   relative path was checked from the working directory and not the folder
+   containing the link.  Opening the link failed with Access is denied.
+   Links to folders are now also removed correctly when the folder they
+   point to no longer exists.
+   
+   A failed test no longer fails every other test that shares its lock.
+ - <csr-id-bf1fa92043ddde87d5fdd8d5d57ace3d54b513ca/> Addressing adopt losing the package file when the move fails
+   Adopt removed the package file before moving the existing file into its
+   place, so a failed move lost the package file.  The move already
+   replaces the file so it is no longer removed first.
+ - <csr-id-1f6fbd357761db90cec16c0525ec2117399af119/> Addressing replacing a link to a folder with a file
+   Removing a link to a folder failed on Linux and macOS since it was
+   removed as a folder.  Only the link is removed and the folder it points
+   to is not changed.
+ - <csr-id-86dcd44b660296f8e5c92746cf7fc149a8b5b562/> Addressing dangling links ignoring the conflict strategy
+   A dangling link in the target was treated as if nothing was there, so
+   creating the new link failed with File exists for every strategy.  It is
+   now handled as a conflict like any other existing link.
+ - <csr-id-161e7dab53c5a0d5ed2d287455a2bcc8097c32cd/> Addressing broken short links inside linked folders
+   Short links were relative to the path of the target, but links are
+   resolved from their real location.  When a parent folder in the target
+   was a link to a folder at a different depth the new link was broken.
+   Stowing through linked folders is still supported.
+ - <csr-id-afe303f814b34182b1f1662db1e14de69b96fef6/> Addressing issues with XDG Standards for log files
+   This addresses an issue with following the XDG Standards and where most
+   applications store log files.  The location was for shared state but
+   should go into local state.
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 9 commits contributed to the release over the course of 23 calendar days.
+ - 27 days passed between releases.
+ - 9 commits were understood as [conventional](https://www.conventionalcommits.org).
+ - 0 issues like '(#ID)' were seen in commit messages
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **Uncategorized**
+    - Addressing short links to folders being broken on Windows ([`4e824cc`](https://github.com/ChrisTisdale/graftfs/commit/4e824cc2073d1b42fdb96029ec3137f5d1bfba81))
+    - Addressing adopt losing the package file when the move fails ([`bf1fa92`](https://github.com/ChrisTisdale/graftfs/commit/bf1fa92043ddde87d5fdd8d5d57ace3d54b513ca))
+    - Addressing replacing a link to a folder with a file ([`1f6fbd3`](https://github.com/ChrisTisdale/graftfs/commit/1f6fbd357761db90cec16c0525ec2117399af119))
+    - Addressing dangling links ignoring the conflict strategy ([`86dcd44`](https://github.com/ChrisTisdale/graftfs/commit/86dcd44b660296f8e5c92746cf7fc149a8b5b562))
+    - Addressing broken short links inside linked folders ([`161e7da`](https://github.com/ChrisTisdale/graftfs/commit/161e7dab53c5a0d5ed2d287455a2bcc8097c32cd))
+    - Adding adopt to the folder conflict strategy ([`1297b0f`](https://github.com/ChrisTisdale/graftfs/commit/1297b0f1631f99eb9f8f2d9fb15628ee208c8c8d))
+    - Adding folder conflict strategy ([`08ae030`](https://github.com/ChrisTisdale/graftfs/commit/08ae0300f2f8e5ee0a2a00db5c699bae67b7cc49))
+    - Updating dependencies ([`7aa3ff9`](https://github.com/ChrisTisdale/graftfs/commit/7aa3ff955e2270de7888e24dc1a887a2fec6120f))
+    - Addressing issues with XDG Standards for log files ([`afe303f`](https://github.com/ChrisTisdale/graftfs/commit/afe303f814b34182b1f1662db1e14de69b96fef6))
+</details>
+
 ## v1.7.2 (2026-11-25)
 
 ### Chore
@@ -22,7 +101,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <csr-read-only-do-not-edit/>
 
- - 2 commits contributed to the release over the course of 1 calendar day.
+ - 3 commits contributed to the release over the course of 1 calendar day.
  - 4 days passed between releases.
  - 2 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -34,6 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release graftfs v1.7.2 ([`62dc877`](https://github.com/ChrisTisdale/graftfs/commit/62dc8772fea3ae25b48e60b322e1cfbc1b40abb5))
     - Fixing config file write issues ([`4db4321`](https://github.com/ChrisTisdale/graftfs/commit/4db4321aa81e7795132f1414295b84829b4f9514))
     - Updating dependices ([`c7f6213`](https://github.com/ChrisTisdale/graftfs/commit/c7f6213ea93d5f1916bdd58a0289b7e8f4f9dbf8))
 </details>
