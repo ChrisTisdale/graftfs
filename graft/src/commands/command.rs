@@ -653,7 +653,10 @@ impl<TCommand: CommandOperation> Command<TCommand> {
         }
 
         info!(existing = ?full_path, item = ?item, "Adopting existing file");
-        operation.remove_item(item)?;
+        if operation.is_directory(item) || operation.is_directory(full_path) {
+            operation.remove_item(item)?;
+        }
+
         operation.move_item(full_path, item)?;
         Self::link_files(item, target, full_path, package, operation)?;
         Ok(())
@@ -1398,6 +1401,67 @@ mod tests {
         assert!(result.is_ok(), "{result:?}");
         assert!(link.is_file());
         assert!(other.join("keep").exists());
+        drop(setup);
+    }
+
+    #[cfg(unix)]
+    #[rstest]
+    fn adopt_keeps_package_file_when_move_fails_test() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let setup = StowSetup::new_with_data("adopt_move_fails_test", "conflict_test").unwrap();
+        let package = setup.setup_path.join("package");
+        let target = setup.setup_path.join("target");
+        fs::create_dir_all(&package).unwrap();
+        fs::create_dir_all(&target).unwrap();
+        fs::write(package.join("file.txt"), "package").unwrap();
+        fs::write(target.join("file.txt"), "live").unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o555)).unwrap();
+
+        let result = CommandBuilder::<CommandOperationImpl>::new()
+            .with_target(target.clone())
+            .with_packages(vec![package.clone()])
+            .stow()
+            .with_conflict_strategy(ConflictStrategy::Adopt)
+            .build()
+            .unwrap()
+            .execute();
+
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(result.is_err());
+        assert_eq!(
+            fs::read_to_string(package.join("file.txt")).unwrap_or_default(),
+            "package"
+        );
+        assert_eq!(fs::read_to_string(target.join("file.txt")).unwrap(), "live");
+        drop(setup);
+    }
+
+    #[rstest]
+    fn adopt_replaces_package_file_test() {
+        let setup = StowSetup::new_with_data("adopt_file_test", "conflict_test").unwrap();
+        let package = setup.setup_path.join("package");
+        let target = setup.setup_path.join("target");
+        fs::create_dir_all(&package).unwrap();
+        fs::create_dir_all(&target).unwrap();
+        fs::write(package.join("file.txt"), "package").unwrap();
+        fs::write(target.join("file.txt"), "live").unwrap();
+
+        CommandBuilder::<CommandOperationImpl>::new()
+            .with_target(target.clone())
+            .with_packages(vec![package.clone()])
+            .stow()
+            .with_conflict_strategy(ConflictStrategy::Adopt)
+            .build()
+            .unwrap()
+            .execute()
+            .unwrap();
+
+        assert!(target.join("file.txt").is_symlink());
+        assert_eq!(
+            fs::read_to_string(package.join("file.txt")).unwrap(),
+            "live"
+        );
         drop(setup);
     }
 
