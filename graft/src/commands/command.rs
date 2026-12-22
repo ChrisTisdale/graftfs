@@ -341,7 +341,11 @@ impl<TCommand: CommandOperation> Command<TCommand> {
     ) -> Result<(), CommandError> {
         match package.data.options.linking_strategy {
             LinkingStrategy::Short => {
-                let source = path_relative_from(item, target).unwrap_or_else(|| item.to_path_buf());
+                let item = item.canonicalize().unwrap_or_else(|_| item.to_path_buf());
+                let target = target
+                    .canonicalize()
+                    .unwrap_or_else(|_| target.to_path_buf());
+                let source = path_relative_from(&item, &target).unwrap_or(item);
                 operation.link_item(&source, full_path)?;
             }
             LinkingStrategy::Full => operation.link_item(item, full_path)?,
@@ -1304,6 +1308,39 @@ mod tests {
             "package"
         );
         drop(setup.root);
+    }
+
+    #[cfg(unix)]
+    #[rstest]
+    fn short_link_through_linked_folder_test() {
+        let setup = StowSetup::new_with_data("short_linked_folder_test", "folding_test").unwrap();
+        let real = setup.setup_path.join("drive/deeper/real");
+        let target = setup.setup_path.join("target");
+        fs::create_dir_all(&real).unwrap();
+        fs::create_dir_all(&target).unwrap();
+        std::os::unix::fs::symlink(&real, target.join("dir1")).unwrap();
+
+        let result = setup
+            .default_builder()
+            .with_target(target.clone())
+            .stow()
+            .with_linking_strategy(LinkingStrategy::Short)
+            .build()
+            .unwrap()
+            .execute();
+
+        assert!(result.is_ok());
+        assert!(target.join("dir1").is_symlink());
+        assert!(real.join("file1.txt").is_symlink());
+        assert_eq!(
+            real.join("file1.txt").canonicalize().unwrap(),
+            setup
+                .directory
+                .join("dir1/file1.txt")
+                .canonicalize()
+                .unwrap()
+        );
+        drop(setup);
     }
 
     #[rstest]
