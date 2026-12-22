@@ -18,7 +18,7 @@
 
 use crate::config::matching_strategy_error::MatchingStrategyError;
 use crate::config::visitor::StringOrI64Visitor;
-use crate::config::{ConflictStrategyError, LinkingStrategyError, RegexStrategyError};
+use crate::config::{ConflictStrategyError, FolderConflictStrategyError, LinkingStrategyError, RegexStrategyError};
 use clap::ValueEnum;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::fmt::Display;
@@ -92,6 +92,69 @@ impl Display for ConflictStrategy {
             Self::Stop => write!(f, "stop"),
             Self::Skip => write!(f, "skip"),
             Self::Adopt => write!(f, "adopt"),
+            Self::Replace => write!(f, "replace"),
+        }
+    }
+}
+
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Default, ValueEnum)]
+#[repr(i64)]
+pub enum FolderConflictStrategy {
+    #[default]
+    Merge,
+    Replace,
+}
+
+impl FromStr for FolderConflictStrategy {
+    type Err = FolderConflictStrategyError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            s if s.eq_ignore_ascii_case("merge") => Ok(Self::Merge),
+            s if s.eq_ignore_ascii_case("replace") => Ok(Self::Replace),
+            _ => Err(
+                FolderConflictStrategyError::InvalidFolderConflictStrategyString {
+                    strategy: s.to_string(),
+                },
+            ),
+        }
+    }
+}
+
+impl TryFrom<i64> for FolderConflictStrategy {
+    type Error = FolderConflictStrategyError;
+
+    fn try_from(value: i64) -> Result<Self, Self::Error> {
+        match value {
+            0 => Ok(Self::Merge),
+            1 => Ok(Self::Replace),
+            _ => Err(FolderConflictStrategyError::InvalidFolderConflictStrategy { strategy: value }),
+        }
+    }
+}
+
+impl Serialize for FolderConflictStrategy {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(match self {
+            Self::Merge => "merge",
+            Self::Replace => "replace",
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for FolderConflictStrategy {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(StringOrI64Visitor::<Self>::new("merge or replace"))
+    }
+}
+
+impl Display for FolderConflictStrategy {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Merge => write!(f, "merge"),
             Self::Replace => write!(f, "replace"),
         }
     }
@@ -291,6 +354,8 @@ pub struct StowConfig {
     #[serde(default)]
     pub conflict_strategy: ConflictStrategy,
     #[serde(default)]
+    pub folder_conflict_strategy: FolderConflictStrategy,
+    #[serde(default)]
     pub printing_enabled: bool,
 }
 
@@ -423,6 +488,27 @@ mod tests {
         assert!(strategy.is_ok());
         let strategy = strategy.unwrap();
         assert_eq!(strategy, expected_conflict);
+    }
+
+    #[rstest]
+    #[case("merge", 0, FolderConflictStrategy::Merge)]
+    #[case("Replace", 1, FolderConflictStrategy::Replace)]
+    fn folder_conflict_strategy_from_values(
+        #[case] text: &str,
+        #[case] number: i64,
+        #[case] expected: FolderConflictStrategy,
+    ) {
+        assert_eq!(
+            <FolderConflictStrategy as FromStr>::from_str(text).unwrap(),
+            expected
+        );
+        assert_eq!(FolderConflictStrategy::try_from(number).unwrap(), expected);
+    }
+
+    #[rstest]
+    fn folder_conflict_strategy_invalid_values() {
+        assert!(<FolderConflictStrategy as FromStr>::from_str("invalid").is_err());
+        assert!(FolderConflictStrategy::try_from(-1).is_err());
     }
 
     #[rstest]

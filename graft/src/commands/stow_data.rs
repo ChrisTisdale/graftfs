@@ -17,7 +17,7 @@
  */
 
 use crate::commands::regex_matcher::RegexMatcher;
-use crate::config::{ConflictStrategy, LinkingStrategy, MatchingStrategy, RegexStrategy};
+use crate::config::{ConflictStrategy, FolderConflictStrategy, LinkingStrategy, MatchingStrategy, RegexStrategy};
 use std::fmt::{Debug, Display, Formatter};
 use std::path::PathBuf;
 use tracing::{Level, debug, enabled, trace};
@@ -43,6 +43,7 @@ pub struct StowOptions {
     pub(crate) dot_file_prefix: Option<String>,
     pub(crate) linking_strategy: LinkingStrategy,
     pub(crate) conflict_strategy: ConflictStrategy,
+    pub(crate) folder_conflict_strategy: FolderConflictStrategy,
     pub(crate) no_folding: bool,
 }
 
@@ -59,6 +60,7 @@ pub struct StowStrategies {
     pub regex: RegexStrategy,
     pub matching: MatchingStrategy,
     pub conflict: ConflictStrategy,
+    pub folder_conflict: FolderConflictStrategy,
 }
 
 impl StowStrategies {
@@ -93,8 +95,8 @@ impl Display for StowStrategies {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "StowStrategies: linking={}, regex={}, matching={}, conflict={}",
-            self.linking, self.regex, self.matching, self.conflict
+            "StowStrategies: linking={}, regex={}, matching={}, conflict={}, folder_conflict={}",
+            self.linking, self.regex, self.matching, self.conflict, self.folder_conflict
         )
     }
 }
@@ -126,6 +128,7 @@ impl StowOptions {
             dot_file_prefix,
             linking_strategy: strategies.linking,
             conflict_strategy: strategies.conflict,
+            folder_conflict_strategy: strategies.folder_conflict,
             filter: StowFilter { ignored, overrides },
         }
     }

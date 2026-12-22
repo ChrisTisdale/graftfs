@@ -20,8 +20,8 @@ use crate::commands::ColorSupport;
 use crate::config::config_error::FileReadSnafu;
 use crate::config::logging_config::{ConsoleLoggingStream, LoggingFormat};
 use crate::config::{
-    Config, ConfigError, ConflictStrategy, LinkingStrategy, LoggingError, LoggingLevel, MatchingStrategy,
-    RegexStrategy, TracingSpan,
+    Config, ConfigError, ConflictStrategy, FolderConflictStrategy, LinkingStrategy, LoggingError, LoggingLevel,
+    MatchingStrategy, RegexStrategy, TracingSpan,
 };
 use snafu::ResultExt;
 use std::collections::HashSet;
@@ -215,6 +215,11 @@ impl AppConfiguration {
     #[must_use]
     pub const fn conflict_strategy(&self) -> ConflictStrategy {
         self.config.stow.conflict_strategy
+    }
+
+    #[must_use]
+    pub const fn folder_conflict_strategy(&self) -> FolderConflictStrategy {
+        self.config.stow.folder_conflict_strategy
     }
 
     #[must_use]

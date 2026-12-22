@@ -26,6 +26,7 @@ mod config_error;
 mod config_file_version;
 mod conflict_strategy_error;
 mod console_logging_stream_error;
+mod folder_conflict_strategy_error;
 mod format_error;
 mod ignored;
 mod level_error;
@@ -53,6 +54,7 @@ pub use color_config::{ColorConfig, ColorSettings};
 pub use config_error::ConfigError;
 pub use config_file_version::ConfigFileVersion;
 pub use conflict_strategy_error::ConflictStrategyError;
+pub use folder_conflict_strategy_error::FolderConflictStrategyError;
 pub use format_error::FormatError;
 pub use ignored::Ignored;
 pub use level_error::LevelError;
@@ -70,7 +72,9 @@ use std::fmt::Display;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::{env, fs};
-pub use stow_config::{ConflictStrategy, LinkingStrategy, MatchingStrategy, RegexStrategy, StowConfig};
+pub use stow_config::{
+    ConflictStrategy, FolderConflictStrategy, LinkingStrategy, MatchingStrategy, RegexStrategy, StowConfig,
+};
 use toml::de::DeTable;
 pub use tracing_span_error::TracingSpanError;
 
@@ -594,6 +598,7 @@ mod tests {
         regex_strategy = "rust"
         matching_strategy = "individual"
         conflict_strategy = "stop"
+        folder_conflict_strategy = "replace"
         printing_enabled = false
         "#;
 
@@ -627,6 +632,7 @@ mod tests {
             regex_strategy: RegexStrategy::Rust,
             matching_strategy: MatchingStrategy::Individual,
             conflict_strategy: ConflictStrategy::Stop,
+            folder_conflict_strategy: FolderConflictStrategy::Replace,
             printing_enabled: false,
         };
 
@@ -706,6 +712,7 @@ mod tests {
         regex_strategy = "rust"
         matching_strategy = "individual"
         conflict_strategy = "stop"
+        folder_conflict_strategy = "replace"
         printing_enabled = false
         "#;
 
@@ -739,6 +746,7 @@ mod tests {
             regex_strategy: RegexStrategy::Rust,
             matching_strategy: MatchingStrategy::Individual,
             conflict_strategy: ConflictStrategy::Stop,
+            folder_conflict_strategy: FolderConflictStrategy::Replace,
             printing_enabled: false,
         };
 
@@ -1690,5 +1698,23 @@ mod tests {
 
         let config: Config = toml::from_str(&config_content).expect("Failed to parse TOML");
         assert_eq!(config.stow.conflict_strategy, strategy);
+    }
+
+    #[rstest]
+    #[case("", FolderConflictStrategy::Merge)]
+    #[case("folder_conflict_strategy = \"merge\"", FolderConflictStrategy::Merge)]
+    #[case(
+        "folder_conflict_strategy = \"REPLACE\"",
+        FolderConflictStrategy::Replace
+    )]
+    #[case("folder_conflict_strategy = 1", FolderConflictStrategy::Replace)]
+    fn toml_folder_conflict_strategy(
+        #[values(ConfigFileVersion::V1, ConfigFileVersion::V2)] version: ConfigFileVersion,
+        #[case] setting: &str,
+        #[case] expected: FolderConflictStrategy,
+    ) {
+        let content = format!("version = \"{version}\"\n[stow]\n{setting}\n");
+        let config: Config = toml::from_str(&content).expect("Failed to parse TOML");
+        assert_eq!(config.stow.folder_conflict_strategy, expected);
     }
 }

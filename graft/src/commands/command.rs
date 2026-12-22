@@ -21,12 +21,12 @@ use crate::commands::command_error::InvalidPathSnafu;
 use crate::commands::stow_data::StowFilter;
 use crate::commands::{CommandError, CommandOperation, ListData, RestowData, StowData, UnstowData};
 use crate::config::path_resolver::path_relative_from;
-use crate::config::{ConflictStrategy, LinkingStrategy};
+use crate::config::{ConflictStrategy, FolderConflictStrategy, LinkingStrategy};
 use grep::matcher::Matcher;
 use snafu::ResultExt;
 use std::ffi::{OsStr, OsString};
 use std::fmt::{Debug, Display, Formatter};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tracing::{debug, error, info, instrument, trace, warn};
 
 /// Represents a structure that encapsulates data and an associated operation related to command processing.
@@ -250,6 +250,14 @@ impl<TCommand: CommandOperation> Command<TCommand> {
         Self::path_matches_filter("Ignored", entry_path, &filter.ignored)
     }
 
+    fn is_item_ignored(item: &Path, package: &StowPackage<StowData>) -> bool {
+        let filter = &package.data.options.filter;
+        Self::is_ignored(item, filter)
+            || item
+                .strip_prefix(package.directory)
+                .is_ok_and(|p| Self::is_ignored(&Path::new("/").join(p), filter))
+    }
+
     fn should_override(entry_path: &Path, filter: &StowFilter) -> bool {
         trace!(entry_path = ?entry_path, "Checking if item should be overridden");
         Self::path_matches_filter("Override", entry_path, &filter.overrides)
@@ -292,18 +300,7 @@ impl<TCommand: CommandOperation> Command<TCommand> {
         operation: &mut TCommand,
     ) -> Result<(), CommandError> {
         trace!(entry_path = ?item, "Reviewing directory entry");
-        if Self::is_ignored(item, &package.data.options.filter) {
-            debug!(entry_path = ?item, "Ignoring item");
-            return Ok(());
-        }
-
-        let updated_root = item
-            .strip_prefix(package.directory)
-            .map(|p| Path::new("/").join(p));
-
-        if let Ok(updated_root) = updated_root
-            && Self::is_ignored(&updated_root, &package.data.options.filter)
-        {
+        if Self::is_item_ignored(item, package) {
             debug!(entry_path = ?item, "Ignoring item");
             return Ok(());
         }
@@ -402,6 +399,12 @@ impl<TCommand: CommandOperation> Command<TCommand> {
             info!(path = ?full_path, "Skipping existing symlink");
             Ok(())
         } else if operation.is_directory(&item) && operation.is_directory(full_path) {
+            if Self::should_replace_folder(&item, full_path, package, operation)? {
+                info!(existing = ?full_path, item = ?item, "Replacing existing folder");
+                Self::remove_folder(full_path, operation)?;
+                return Self::link_files(&item, target, full_path, package, operation);
+            }
+
             info!(
                 path = ?full_path,
                 "Directory already exists traversing its children.  Stowing children"
@@ -418,6 +421,78 @@ impl<TCommand: CommandOperation> Command<TCommand> {
         } else {
             Self::handle_conflict(&item, target, package, full_path, operation)
         }
+    }
+
+    fn should_replace_folder(
+        item: &Path,
+        full_path: &Path,
+        package: &StowPackage<StowData>,
+        operation: &TCommand,
+    ) -> Result<bool, CommandError> {
+        let options = &package.data.options;
+        if options.folder_conflict_strategy != FolderConflictStrategy::Replace
+            || options.no_folding
+            || operation.is_symlink(full_path)
+            || operation.read_link(full_path)? == item
+        {
+            return Ok(false);
+        }
+
+        if let Some(extra) = Self::find_unmanaged_item(item, full_path, package, operation)? {
+            warn!(path = ?full_path, unmanaged = ?extra, "Folder has items that are not in the package.  Merging instead of replacing");
+            return Ok(false);
+        }
+
+        Ok(true)
+    }
+
+    fn find_unmanaged_item(
+        item: &Path,
+        existing: &Path,
+        package: &StowPackage<StowData>,
+        operation: &TCommand,
+    ) -> Result<Option<PathBuf>, CommandError> {
+        for entry in operation.read_directory(existing)? {
+            let entry = entry?;
+            let Some(source) = entry.file_name().map(|name| item.join(name)) else {
+                return Ok(Some(entry));
+            };
+
+            if !operation.exists(&source) || Self::is_item_ignored(&source, package) {
+                return Ok(Some(entry));
+            }
+
+            if operation.is_symlink(&entry) {
+                continue;
+            }
+
+            if operation.is_directory(&entry) != operation.is_directory(&source) {
+                return Ok(Some(entry));
+            }
+
+            if operation.is_directory(&entry)
+                && let Some(extra) = Self::find_unmanaged_item(&source, &entry, package, operation)?
+            {
+                return Ok(Some(extra));
+            }
+        }
+
+        Ok(None)
+    }
+
+    fn remove_folder(folder: &Path, operation: &mut TCommand) -> Result<(), CommandError> {
+        for entry in operation.read_directory(folder)? {
+            let entry = entry?;
+            if operation.is_symlink(&entry) {
+                operation.remove_link(&entry)?;
+            } else if operation.is_directory(&entry) {
+                Self::remove_folder(&entry, operation)?;
+            } else {
+                operation.remove_item(&entry)?;
+            }
+        }
+
+        operation.remove_item(folder)
     }
 
     fn handle_conflict(
@@ -612,7 +687,6 @@ mod tests {
     use rstest::rstest;
     use std::collections::HashSet;
     use std::error::Error;
-    use std::path::PathBuf;
     use std::sync::{LazyLock, Mutex, MutexGuard};
     use std::{env, fs, vec};
 
@@ -923,6 +997,100 @@ mod tests {
         let content = fs::read_to_string(&target_file);
         assert!(content.is_ok());
         assert_eq!(content.unwrap(), "original content\n");
+        drop(setup);
+    }
+
+    fn stow_folder(setup: &StowSetup, no_folding: bool, strategy: FolderConflictStrategy) {
+        setup
+            .default_builder()
+            .stow()
+            .with_no_folding(no_folding)
+            .with_conflict_strategy(ConflictStrategy::Replace)
+            .with_folder_conflict_strategy(strategy)
+            .build()
+            .unwrap()
+            .execute()
+            .unwrap();
+    }
+
+    #[rstest]
+    fn folder_conflict_merge_keeps_folder_test() {
+        let setup = StowSetup::new_with_data("folder_merge_test", "folding_test").unwrap();
+        let folder = setup.setup_path.join("dir1");
+        fs::create_dir_all(&folder).unwrap();
+
+        stow_folder(&setup, false, FolderConflictStrategy::default());
+
+        assert!(!folder.is_symlink());
+        assert!(folder.join("file1.txt").is_symlink());
+        drop(setup);
+    }
+
+    #[rstest]
+    #[case::empty("folder_replace_empty_test", false)]
+    #[case::managed_file("folder_replace_managed_test", true)]
+    fn folder_conflict_replace_links_folder_test(#[case] name: &str, #[case] with_file: bool) {
+        let setup = StowSetup::new_with_data(name, "folding_test").unwrap();
+        let folder = setup.setup_path.join("dir1");
+        fs::create_dir_all(&folder).unwrap();
+        if with_file {
+            fs::write(folder.join("file1.txt"), "existing").unwrap();
+        }
+
+        stow_folder(&setup, false, FolderConflictStrategy::Replace);
+
+        assert!(folder.is_symlink());
+        assert_eq!(
+            folder.canonicalize().unwrap(),
+            setup.directory.join("dir1").canonicalize().unwrap()
+        );
+        assert!(setup.directory.join("dir1/file1.txt").is_file());
+        drop(setup);
+    }
+
+    #[rstest]
+    fn folder_conflict_replace_relinks_merged_folder_test() {
+        let setup = StowSetup::new_with_data("folder_replace_merged_test", "folding_test").unwrap();
+        let folder = setup.setup_path.join("dir1");
+        fs::create_dir_all(&folder).unwrap();
+
+        stow_folder(&setup, false, FolderConflictStrategy::Merge);
+        assert!(!folder.is_symlink());
+        stow_folder(&setup, false, FolderConflictStrategy::Replace);
+
+        assert!(folder.is_symlink());
+        assert!(setup.directory.join("dir1/file1.txt").is_file());
+        drop(setup);
+    }
+
+    #[rstest]
+    fn folder_conflict_replace_keeps_unmanaged_items_test() {
+        let setup = StowSetup::new_with_data("folder_replace_unmanaged_test", "folding_test").unwrap();
+        let folder = setup.setup_path.join("dir1");
+        fs::create_dir_all(folder.join("other-app")).unwrap();
+        fs::write(folder.join("other-app/settings"), "keep me").unwrap();
+
+        stow_folder(&setup, false, FolderConflictStrategy::Replace);
+
+        assert!(!folder.is_symlink());
+        assert!(folder.join("file1.txt").is_symlink());
+        assert_eq!(
+            fs::read_to_string(folder.join("other-app/settings")).unwrap(),
+            "keep me"
+        );
+        drop(setup);
+    }
+
+    #[rstest]
+    fn folder_conflict_replace_respects_no_folding_test() {
+        let setup = StowSetup::new_with_data("folder_replace_no_folding_test", "folding_test").unwrap();
+        let folder = setup.setup_path.join("dir1");
+        fs::create_dir_all(&folder).unwrap();
+
+        stow_folder(&setup, true, FolderConflictStrategy::Replace);
+
+        assert!(!folder.is_symlink());
+        assert!(folder.join("file1.txt").is_symlink());
         drop(setup);
     }
 

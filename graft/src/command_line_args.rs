@@ -25,8 +25,8 @@ use crate::cli_errors::{
 };
 use crate::commands::{ColorSupport, CommandBuilder, CommandOperationImpl};
 use crate::config::{
-    AppConfiguration, Config, ConflictStrategy, ConsoleLoggingStream, DEFAULT_CONFIG_FILE, LinkingStrategy,
-    LoggingFormat, LoggingLevel, MatchingStrategy, RegexStrategy, TracingSpan, path_resolver,
+    AppConfiguration, Config, ConflictStrategy, ConsoleLoggingStream, DEFAULT_CONFIG_FILE, FolderConflictStrategy,
+    LinkingStrategy, LoggingFormat, LoggingLevel, MatchingStrategy, RegexStrategy, TracingSpan, path_resolver,
 };
 use crate::executor::Executor;
 use crate::shell::Shell;
@@ -209,6 +209,13 @@ struct StowArgs {
         value_name = "STRATEGY"
     )]
     conflict_strategy: Option<ConflictStrategy>,
+    #[arg(
+        long = "folder-conflict-strategy",
+        ignore_case = true,
+        help = "Specify the conflict strategy for folders that already exist in the target.",
+        value_name = "STRATEGY"
+    )]
+    folder_conflict_strategy: Option<FolderConflictStrategy>,
     #[arg(
         long = "print",
         help = "Enable printing_enable operations performed by the application.  This is only applicable when the operation is not a dry run.",
@@ -783,6 +790,10 @@ impl CommandLineProcessor {
             .conflict_strategy
             .unwrap_or_else(|| app_config.conflict_strategy());
 
+        let folder_conflict_strategy = stow_args
+            .folder_conflict_strategy
+            .unwrap_or_else(|| app_config.folder_conflict_strategy());
+
         let printing = stow_args.printing.unwrap_or_else(|| app_config.printing());
         let packages = Self::get_package_directories(&directory, &stow_args.directory.packages)?;
         let color_settings = app_config.take_color_support(None);
@@ -798,6 +809,7 @@ impl CommandLineProcessor {
             .with_regex_strategy(regex_strategy)
             .with_matching_strategy(matching_strategy)
             .with_conflict_strategy(conflict_strategy)
+            .with_folder_conflict_strategy(folder_conflict_strategy)
             .build()
             .with_context(|_| CommandBuildSnafu { command: "Stow" })?;
 
@@ -874,6 +886,10 @@ impl CommandLineProcessor {
             .conflict_strategy
             .unwrap_or_else(|| app_config.conflict_strategy());
 
+        let folder_conflict_strategy = stow_args
+            .folder_conflict_strategy
+            .unwrap_or_else(|| app_config.folder_conflict_strategy());
+
         let printing = stow_args.printing.unwrap_or_else(|| app_config.printing());
         let packages = Self::get_package_directories(&directory, &stow_args.directory.packages)?;
         let color_settings = app_config.take_color_support(None);
@@ -889,6 +905,7 @@ impl CommandLineProcessor {
             .with_regex_strategy(regex_strategy)
             .with_matching_strategy(matching_strategy)
             .with_conflict_strategy(conflict_strategy)
+            .with_folder_conflict_strategy(folder_conflict_strategy)
             .build()
             .with_context(|_| CommandBuildSnafu { command: "Restow" })?;
 
