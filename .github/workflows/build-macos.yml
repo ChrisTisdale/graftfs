@@ -1,0 +1,33 @@
+name: build-rust-macos
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        target: [ release, debug ]
+
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+      - name: Build debug
+        if: ${{ matrix.target == 'debug' }}
+        run: cargo build --all-features --all-targets
+      - name: Test
+        if: ${{ matrix.target == 'debug' }}
+        run: cargo test
+      - name: Build Release
+        if: ${{ matrix.target == 'release' }}
+        run: cargo build --release --all-features --all-targets
