@@ -1374,6 +1374,33 @@ mod tests {
         drop(setup);
     }
 
+    #[cfg(unix)]
+    #[rstest]
+    fn replace_link_to_folder_with_file_test() {
+        let setup = StowSetup::new_with_data("replace_folder_link_test", "conflict_test").unwrap();
+        let target = setup.setup_path.join("target");
+        let other = setup.setup_path.join("other");
+        let link = target.join("conflict-file.txt");
+        fs::create_dir_all(&target).unwrap();
+        fs::create_dir_all(&other).unwrap();
+        fs::write(other.join("keep"), "keep me").unwrap();
+        std::os::unix::fs::symlink(&other, &link).unwrap();
+
+        let result = setup
+            .default_builder()
+            .with_target(target)
+            .stow()
+            .with_conflict_strategy(ConflictStrategy::Replace)
+            .build()
+            .unwrap()
+            .execute();
+
+        assert!(result.is_ok(), "{result:?}");
+        assert!(link.is_file());
+        assert!(other.join("keep").exists());
+        drop(setup);
+    }
+
     #[rstest]
     fn directory_vs_file_conflict_test() {
         let setup = StowSetup::new("dir_conflict_test").unwrap();

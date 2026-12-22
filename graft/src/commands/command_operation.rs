@@ -717,7 +717,7 @@ impl CommandOperation for CommandOperationImpl {
         match self {
             Self::Default(color) => {
                 color.print_remove_text(target);
-                if self.is_directory(target) {
+                if self.is_directory(target) && (cfg!(windows) || !self.is_symlink(target)) {
                     info!(path = ?target, "Deleting directory");
                     fs::remove_dir(target).with_context(|_| DirectoryRemoveSnafu {
                         directory: target.display().to_string(),
