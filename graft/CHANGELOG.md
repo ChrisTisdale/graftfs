@@ -5,6 +5,129 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v1.8.1 (2026-12-29)
+
+### Chore
+
+ - <csr-id-b3b49d39fed2f330d66644c0c810cd96c83596e4/> Adding workspace lints, dependencies, and CI checks
+   * chore: Adding workspace lints, dependencies, and CI checks
+   
+   - Moving dependency versions to the workspace
+   - Adding workspace clippy and rust lints and fixing all warnings
+   - Adding cargo-deny and typos configuration with CI jobs
+   - Fixing spelling mistakes in the code, help text, and README
+   - Ignoring stdout write failures instead of panicking when printing operations
+   
+   * chore: Updating minimum tracing dependency versions
+   
+   * ci: Using the workspace lints for the clippy check
+ - <csr-id-520aa9df99fa533abcae1a15d74f75ca1cfbaa40/> Bump the all-dependencies group with 7 updates
+   * chore(deps): Bump the all-dependencies group with 7 updates
+   
+   Bumps the all-dependencies group with 7 updates:
+   
+   | Package | From | To |
+   | --- | --- | --- |
+   | [cc](https://github.com/rust-lang/cc-rs) | `1.15.0` | `1.16.0` |
+   | [libc](https://github.com/rust-lang/libc) | `0.2.191` | `0.2.192` |
+   | [proc-macro2](https://github.com/dtolnay/proc-macro2) | `1.0.107` | `1.0.109` |
+   | [rustix](https://github.com/bytecodealliance/rustix) | `1.1.6` | `1.1.7` |
+   | [smallvec](https://github.com/smallvec/smallvec) | `1.16.6` | `1.16.7` |
+   | [thiserror](https://github.com/dtolnay/thiserror) | `2.0.21` | `2.0.24` |
+   | [thiserror-impl](https://github.com/dtolnay/thiserror) | `2.0.21` | `2.0.27` |
+   
+   
+   Updates `cc` from 1.15.0 to 1.16.0
+   - [Release notes](https://github.com/rust-lang/cc-rs/releases)
+   - [Changelog](https://github.com/rust-lang/cc-rs/blob/main/CHANGELOG.md)
+   - [Commits](https://github.com/rust-lang/cc-rs/compare/cc-v1.15.0...cc-v1.16.0)
+   
+   Updates `libc` from 0.2.191 to 0.2.192
+   - [Release notes](https://github.com/rust-lang/libc/releases)
+   - [Changelog](https://github.com/rust-lang/libc/blob/0.2.192/CHANGELOG.md)
+   - [Commits](https://github.com/rust-lang/libc/compare/0.2.191...0.2.192)
+   
+   Updates `proc-macro2` from 1.0.107 to 1.0.109
+   - [Release notes](https://github.com/dtolnay/proc-macro2/releases)
+   - [Commits](https://github.com/dtolnay/proc-macro2/compare/1.0.107...1.0.109)
+   
+   Updates `rustix` from 1.1.6 to 1.1.7
+   - [Release notes](https://github.com/bytecodealliance/rustix/releases)
+   - [Changelog](https://github.com/bytecodealliance/rustix/blob/main/CHANGES.md)
+   - [Commits](https://github.com/bytecodealliance/rustix/compare/v1.1.6...v1.1.7)
+   
+   Updates `smallvec` from 1.16.6 to 1.16.7
+   - [Release notes](https://github.com/smallvec/smallvec/releases)
+   - [Commits](https://github.com/smallvec/smallvec/compare/v1.16.6...v1.16.7)
+   
+   Updates `thiserror` from 2.0.21 to 2.0.24
+   - [Release notes](https://github.com/dtolnay/thiserror/releases)
+   - [Commits](https://github.com/dtolnay/thiserror/compare/2.0.21...2.0.24)
+   
+   Updates `thiserror-impl` from 2.0.21 to 2.0.27
+   - [Release notes](https://github.com/dtolnay/thiserror/releases)
+   - [Commits](https://github.com/dtolnay/thiserror/compare/2.0.21...2.0.27)
+   
+   ---
+   updated-dependencies:
+   - dependency-name: cc
+     dependency-version: 1.16.0
+     dependency-type: indirect
+     update-type: version-update:semver-minor
+     dependency-group: all-dependencies
+   - dependency-name: libc
+     dependency-version: 0.2.192
+     dependency-type: indirect
+     update-type: version-update:semver-patch
+     dependency-group: all-dependencies
+   - dependency-name: proc-macro2
+     dependency-version: 1.0.109
+     dependency-type: indirect
+     update-type: version-update:semver-patch
+     dependency-group: all-dependencies
+   - dependency-name: rustix
+     dependency-version: 1.1.7
+     dependency-type: indirect
+     update-type: version-update:semver-patch
+     dependency-group: all-dependencies
+   - dependency-name: smallvec
+     dependency-version: 1.16.7
+     dependency-type: indirect
+     update-type: version-update:semver-patch
+     dependency-group: all-dependencies
+   - dependency-name: thiserror
+     dependency-version: 2.0.24
+     dependency-type: indirect
+     update-type: version-update:semver-patch
+     dependency-group: all-dependencies
+   - dependency-name: thiserror-impl
+     dependency-version: 2.0.27
+     dependency-type: indirect
+     update-type: version-update:semver-patch
+     dependency-group: all-dependencies
+   ...
+
+### Commit Statistics
+
+<csr-read-only-do-not-edit/>
+
+ - 2 commits contributed to the release.
+ - 7 days passed between releases.
+ - 2 commits were understood as [conventional](https://www.conventionalcommits.org).
+ - 2 unique issues were worked on: [#52](https://github.com/ChrisTisdale/graftfs/issues/52), [#53](https://github.com/ChrisTisdale/graftfs/issues/53)
+
+### Commit Details
+
+<csr-read-only-do-not-edit/>
+
+<details><summary>view details</summary>
+
+ * **[#52](https://github.com/ChrisTisdale/graftfs/issues/52)**
+    - Bump the all-dependencies group with 7 updates ([`520aa9d`](https://github.com/ChrisTisdale/graftfs/commit/520aa9df99fa533abcae1a15d74f75ca1cfbaa40))
+ * **[#53](https://github.com/ChrisTisdale/graftfs/issues/53)**
+    - Adding workspace lints, dependencies, and CI checks ([`b3b49d3`](https://github.com/ChrisTisdale/graftfs/commit/b3b49d39fed2f330d66644c0c810cd96c83596e4))
+</details>
+
 ## v1.8.0 (2026-12-22)
 
 ### Chore
@@ -61,7 +184,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <csr-read-only-do-not-edit/>
 
- - 9 commits contributed to the release over the course of 23 calendar days.
+ - 10 commits contributed to the release over the course of 23 calendar days.
  - 27 days passed between releases.
  - 9 commits were understood as [conventional](https://www.conventionalcommits.org).
  - 0 issues like '(#ID)' were seen in commit messages
@@ -73,6 +196,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <details><summary>view details</summary>
 
  * **Uncategorized**
+    - Release graftfs v1.8.0 ([`26e1058`](https://github.com/ChrisTisdale/graftfs/commit/26e1058078c4f3f04392d074a0da4685b508c813))
     - Addressing short links to folders being broken on Windows ([`4e824cc`](https://github.com/ChrisTisdale/graftfs/commit/4e824cc2073d1b42fdb96029ec3137f5d1bfba81))
     - Addressing adopt losing the package file when the move fails ([`bf1fa92`](https://github.com/ChrisTisdale/graftfs/commit/bf1fa92043ddde87d5fdd8d5d57ace3d54b513ca))
     - Addressing replacing a link to a folder with a file ([`1f6fbd3`](https://github.com/ChrisTisdale/graftfs/commit/1f6fbd357761db90cec16c0525ec2117399af119))
