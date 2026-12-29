@@ -19,12 +19,16 @@
 use crate::config::ColorSettings;
 use crossterm::style::{Stylize, style};
 use std::fmt::Display;
+use std::io::{self, Write};
 use std::path::Path;
 
+/// Whether command output is colored.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub enum ColorSupport {
+    /// Plain output.
     #[default]
     None,
+    /// Output colored with the given settings.
     Colored(Box<ColorSettings>),
 }
 
@@ -93,9 +97,11 @@ impl<T: ColorPrinter> ColorPrinter for Option<T> {
 
 impl ColorPrinter for ColorSupport {
     fn print_link_text(&self, item: &Path, target: &Path) {
-        match self {
-            Self::None => println!("LINK: {} => {}", item.display(), target.display()),
-            Self::Colored(config) => println!(
+        let mut stdout = io::stdout().lock();
+        let _ = match self {
+            Self::None => writeln!(stdout, "LINK: {} => {}", item.display(), target.display()),
+            Self::Colored(config) => writeln!(
+                stdout,
                 "{}{} {} {} {}",
                 style("LINK").with(config.link.link),
                 style(":").with(config.link.colon),
@@ -103,25 +109,29 @@ impl ColorPrinter for ColorSupport {
                 style("=>").with(config.link.arrow),
                 style(target.display()).with(config.link.target),
             ),
-        }
+        };
     }
 
     fn print_unlink_text(&self, item: &Path) {
-        match self {
-            Self::None => println!("UNLINK: {}", item.display()),
-            Self::Colored(config) => println!(
+        let mut stdout = io::stdout().lock();
+        let _ = match self {
+            Self::None => writeln!(stdout, "UNLINK: {}", item.display()),
+            Self::Colored(config) => writeln!(
+                stdout,
                 "{}{} {}",
                 style("UNLINK").with(config.unlink.unlink),
                 style(":").with(config.unlink.colon),
                 style(item.display()).with(config.unlink.target),
             ),
-        }
+        };
     }
 
     fn print_list_text(&self, item: &Path, target: &Path) {
-        match self {
-            Self::None => println!("LINK: {} => {}", item.display(), target.display()),
-            Self::Colored(config) => println!(
+        let mut stdout = io::stdout().lock();
+        let _ = match self {
+            Self::None => writeln!(stdout, "LINK: {} => {}", item.display(), target.display()),
+            Self::Colored(config) => writeln!(
+                stdout,
                 "{}{} {} {} {}",
                 style("LINK").with(config.list.link),
                 style(":").with(config.list.colon),
@@ -129,37 +139,43 @@ impl ColorPrinter for ColorSupport {
                 style("=>").with(config.list.arrow),
                 style(target.display()).with(config.list.target),
             ),
-        }
+        };
     }
 
     fn print_remove_text(&self, item: &Path) {
-        match self {
-            Self::None => println!("RM: {}", item.display()),
-            Self::Colored(config) => println!(
+        let mut stdout = io::stdout().lock();
+        let _ = match self {
+            Self::None => writeln!(stdout, "RM: {}", item.display()),
+            Self::Colored(config) => writeln!(
+                stdout,
                 "{}{} {}",
                 style("RM").with(config.remove.remove),
                 style(":").with(config.remove.colon),
                 style(item.display()).with(config.remove.target),
             ),
-        }
+        };
     }
 
     fn print_create_text(&self, item: &Path) {
-        match self {
-            Self::None => println!("MKDIR: {}", item.display()),
-            Self::Colored(config) => println!(
+        let mut stdout = io::stdout().lock();
+        let _ = match self {
+            Self::None => writeln!(stdout, "MKDIR: {}", item.display()),
+            Self::Colored(config) => writeln!(
+                stdout,
                 "{}{} {}",
                 style("MKDIR").with(config.create.create),
                 style(":").with(config.create.colon),
                 style(item.display()).with(config.create.target),
             ),
-        }
+        };
     }
 
     fn print_move_text(&self, source: &Path, target: &Path) {
-        match self {
-            Self::None => println!("MV: {} => {}", source.display(), target.display()),
-            Self::Colored(config) => println!(
+        let mut stdout = io::stdout().lock();
+        let _ = match self {
+            Self::None => writeln!(stdout, "MV: {} => {}", source.display(), target.display()),
+            Self::Colored(config) => writeln!(
+                stdout,
                 "{}{} {} {} {}",
                 style("MV").with(config.move_color.move_item),
                 style(":").with(config.move_color.colon),
@@ -167,18 +183,23 @@ impl ColorPrinter for ColorSupport {
                 style("=>").with(config.move_color.arrow),
                 style(target.display()).with(config.move_color.target),
             ),
-        }
+        };
     }
 
     fn print_simulation_text(&self) {
-        match self {
-            Self::None => println!("\nNote: Running in simulation mode.  The file system isn't being modified"),
-            Self::Colored(config) => println!(
+        let mut stdout = io::stdout().lock();
+        let _ = match self {
+            Self::None => writeln!(
+                stdout,
+                "\nNote: Running in simulation mode.  The file system isn't being modified"
+            ),
+            Self::Colored(config) => writeln!(
+                stdout,
                 "\n{}{} {}",
                 style("Note").with(config.simulation.note),
                 style(":").with(config.simulation.colon),
                 style("Running in simulation mode.  The file system isn't being modified").with(config.simulation.text)
             ),
-        }
+        };
     }
 }

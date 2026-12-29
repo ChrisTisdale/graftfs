@@ -19,15 +19,22 @@
 use snafu::Snafu;
 use tracing::dispatcher::SetGlobalDefaultError;
 
+/// An error raised while setting up logging.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 #[snafu(visibility(pub))]
 pub enum LoggingError {
+    /// The global logger could not be set.
     #[snafu(display("Error setting global default logger"))]
-    LoggingError { source: SetGlobalDefaultError },
+    LoggingError {
+        /// The underlying error.
+        source: SetGlobalDefaultError,
+    },
+    /// The logger that captures `log` messages could not be set.
     #[cfg(feature = "external-logging")]
     #[snafu(display("Error setting logger"))]
     SetLoggerError {
+        /// The underlying error.
         source: tracing_log::log::SetLoggerError,
     },
 }

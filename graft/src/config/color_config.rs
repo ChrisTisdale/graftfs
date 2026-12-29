@@ -82,8 +82,10 @@ const DEFAULT_NOTE_COLOR: Color = Color::Rgb {
 
 const DEFAULT_COLON_COLOR: Color = Color::Reset;
 
+/// The color settings of a configuration file.
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub struct ColorConfig {
+    /// Whether output is colored.
     #[serde(default = "default_enabled")]
     pub enabled: bool,
     #[serde(flatten, default)]
@@ -121,16 +123,19 @@ impl From<V1ColorConfig> for ColorConfig {
 }
 
 impl ColorConfig {
+    /// Converts the configuration into its color settings.
     #[must_use]
     pub fn into_color_settings(self) -> ColorSettings {
         self.settings.into()
     }
 
+    /// Returns a copy of the color settings.
     #[must_use]
     pub fn color_settings(&self) -> ColorSettings {
         self.settings.clone().into()
     }
 
+    /// Creates a configuration from color settings.
     #[must_use]
     pub fn new(settings: ColorSettings, enabled: bool) -> Self {
         Self {
@@ -785,14 +790,22 @@ impl Display for SerializeColorSettings {
     }
 }
 
+/// The colors of each kind of output.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, Default)]
 pub struct ColorSettings {
+    /// The colors used when a link is created.
     pub link: LinkConfig,
+    /// The colors used when a link is removed.
     pub unlink: UnlinkConfig,
+    /// The colors used when links are listed.
     pub list: ListConfig,
+    /// The colors used when an item is removed.
     pub remove: RemoveConfig,
+    /// The colors used when a directory is created.
     pub create: CreateConfig,
+    /// The colors used when an item is moved.
     pub move_color: MoveConfig,
+    /// The colors used for the simulation mode note.
     pub simulation: SimulationConfig,
 }
 

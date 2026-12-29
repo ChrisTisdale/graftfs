@@ -16,8 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#![warn(clippy::pedantic)]
-#![warn(clippy::nursery)]
+//! Build tasks for `graft`.
 
 use clap::builder::Styles;
 use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
@@ -184,8 +183,7 @@ fn dist(additional_args: Vec<String>, configuration: Configuration, out_dir: &Pa
 }
 
 #[derive(Clone, Copy, ValueEnum)]
-#[allow(clippy::enum_variant_names)]
-enum Shell {
+enum StandardShell {
     Bash,
     Fish,
     Elvish,
@@ -194,8 +192,7 @@ enum Shell {
 }
 
 #[derive(Clone, Copy, ValueEnum)]
-#[allow(clippy::enum_variant_names)]
-enum ShelWithNusehll {
+enum ShellWithNushell {
     Bash,
     Fish,
     Elvish,
@@ -237,9 +234,9 @@ fn create_subcommand(cmd: &clap::Command, with_nushell: bool, name: &str) -> cla
 
     if name.eq_ignore_ascii_case(COMPLETIONS_COMMAND_NAME) {
         let shell_arg = if with_nushell {
-            clap::Arg::new(SHELL_ARG_ID).value_parser(clap::value_parser!(ShelWithNusehll))
+            clap::Arg::new(SHELL_ARG_ID).value_parser(clap::value_parser!(ShellWithNushell))
         } else {
-            clap::Arg::new(SHELL_ARG_ID).value_parser(clap::value_parser!(Shell))
+            clap::Arg::new(SHELL_ARG_ID).value_parser(clap::value_parser!(StandardShell))
         };
 
         let other_args = cmd

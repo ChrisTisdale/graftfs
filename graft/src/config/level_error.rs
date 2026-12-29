@@ -18,11 +18,20 @@
 
 use snafu::Snafu;
 
+/// An error caused by an unsupported logging level.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 pub enum LevelError {
+    /// The number is not a supported logging level.
     #[snafu(display("Invalid logging level: {level}"))]
-    InvalidLevel { level: i64 },
+    InvalidLevel {
+        /// The unsupported value.
+        level: i64,
+    },
+    /// The text is not a supported logging level.
     #[snafu(display("Invalid logging level: {level}"))]
-    InvalidLevelString { level: String },
+    InvalidLevelString {
+        /// The unsupported value.
+        level: String,
+    },
 }

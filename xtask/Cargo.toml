@@ -2,13 +2,15 @@
 name = "xtask"
 version = "1.0.0"
 authors = ["Chris Tisdale"]
+license = { workspace = true }
 edition = "2024"
 publish = false
 
-[dependencies.graftfs]
-path = "../graft"
+[lints]
+workspace = true
 
 [dependencies]
-anyhow = { version = "1.0.105" }
-clap = { version = "4.6.10", features = ["color", "derive", "error-context", "help", "suggestions", "unicode", "wrap_help", "usage"] }
-clap_mangen = { version = "0.3.4" }
+anyhow = { workspace = true }
+clap = { workspace = true }
+clap_mangen = { workspace = true }
+graftfs = { workspace = true }

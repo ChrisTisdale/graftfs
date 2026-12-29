@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+//! Command line parsing and the actions that do not modify links.
+
 use crate::CliError;
 use crate::cli_args::CliArgs;
 use crate::cli_errors::{
@@ -53,7 +55,7 @@ const HELP_TEMPLATE: &str = r"
 {all-args}{after-help}
 ";
 
-#[derive(Args, Default, Clone, PartialEq, Eq)]
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
 struct GlobalArgs {
     #[arg(
         long = "no-color",
@@ -72,7 +74,7 @@ struct GlobalArgs {
     config_file: Option<PathBuf>,
 }
 
-#[derive(Args, Default, Clone, PartialEq, Eq)]
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
 struct DirectoryArgs {
     #[arg(
         short = 'd',
@@ -109,7 +111,7 @@ struct DirectoryArgs {
     packages: Vec<String>,
 }
 
-#[derive(Args, Default, Clone, PartialEq, Eq)]
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
 struct LoggingArgs {
     #[arg(
         short = 'l',
@@ -143,7 +145,7 @@ struct LoggingArgs {
     tracing_span: Option<TracingSpan>,
 }
 
-#[derive(Args, Default, Clone, PartialEq, Eq)]
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
 struct StowArgs {
     #[arg(
         long = "no-folding",
@@ -160,7 +162,7 @@ struct StowArgs {
     #[arg(
         short = 'o',
         long = "override",
-        help = "Specify a file path or a regular expression pattern for files or directories that should be forcefully stowed, even if they are apart of an existing package.",
+        help = "Specify a file path or a regular expression pattern for files or directories that should be forcefully stowed, even if they are a part of an existing package.",
         value_name = "PATTERN"
     )]
     overrides: Vec<String>,
@@ -218,7 +220,7 @@ struct StowArgs {
     folder_conflict_strategy: Option<FolderConflictStrategy>,
     #[arg(
         long = "print",
-        help = "Enable printing_enable operations performed by the application.  This is only applicable when the operation is not a dry run.",
+        help = "Enable printing of operations performed by the application.  This is only applicable when the operation is not a dry run.",
         conflicts_with = "simulate",
         default_missing_value = "true",
         num_args = 0..=1
@@ -226,7 +228,7 @@ struct StowArgs {
     printing: Option<bool>,
 }
 
-#[derive(Args, Default, Clone, PartialEq, Eq)]
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
 struct UnstowArgs {
     #[clap(flatten)]
     logging: LoggingArgs,
@@ -244,13 +246,13 @@ struct UnstowArgs {
     simulate: bool,
     #[arg(
         long = "print",
-        help = "Enable printing_enable operations performed by the application.  This is only applicable when the operation is not a dry run.",
+        help = "Enable printing of operations performed by the application.  This is only applicable when the operation is not a dry run.",
         conflicts_with = "simulate"
     )]
     printing: Option<bool>,
 }
 
-#[derive(Args, Default, Clone, PartialEq, Eq)]
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
 struct CompletionArgs {
     #[arg(
         value_enum,
@@ -270,7 +272,7 @@ struct CompletionArgs {
     output: Option<PathBuf>,
 }
 
-#[derive(Args, Default, Clone, PartialEq, Eq)]
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
 struct ListArgs {
     #[clap(flatten)]
     logging: LoggingArgs,
@@ -280,7 +282,8 @@ struct ListArgs {
     global: GlobalArgs,
 }
 
-#[derive(Args, Default, Clone, PartialEq, Eq)]
+/// The arguments of the `export-config` command.
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
 pub struct ExportConfigArgs {
     #[arg(
         short = 'o',
@@ -307,7 +310,8 @@ pub struct ExportConfigArgs {
     upgrade: bool,
 }
 
-#[derive(Args, Default, Clone, PartialEq, Eq)]
+/// The arguments of the `upgrade-config` command.
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
 pub struct ConfigUpgradeArgs {
     #[arg(
         short = 'o',
@@ -327,7 +331,7 @@ pub struct ConfigUpgradeArgs {
     config_file: Option<PathBuf>,
 }
 
-#[derive(Subcommand, Clone, PartialEq, Eq)]
+#[derive(Subcommand, Debug, Clone, PartialEq, Eq)]
 enum ProcessCommands {
     #[command(
         short_flag = 'S',
@@ -401,7 +405,8 @@ impl Display for ProcessCommands {
     }
 }
 
-#[derive(Parser)]
+/// The command line parser for `graft`.
+#[derive(Parser, Debug)]
 #[command(
     rename_all = "snake_case",
     max_term_width = 120,
@@ -417,6 +422,8 @@ pub struct CommandLineProcessor {
     process_command: ProcessCommands,
 }
 
+/// Writes shell completions to a file or stdout.
+#[derive(Debug)]
 pub struct CompletionPrinter {
     shell: Shell,
     output: Option<PathBuf>,
@@ -465,6 +472,8 @@ impl CompletionPrinter {
     }
 }
 
+/// Writes the configuration to a file or stdout.
+#[derive(Debug)]
 pub struct ConfigPrinter {
     output: Option<PathBuf>,
     config_file: Option<PathBuf>,
@@ -481,6 +490,7 @@ impl Display for ConfigPrinter {
 }
 
 impl ConfigPrinter {
+    /// Creates a printer. Without an `output` the configuration is written to stdout.
     #[must_use]
     pub const fn new(output: Option<PathBuf>, config_file: Option<PathBuf>, upgrade: bool) -> Self {
         Self {
@@ -544,6 +554,8 @@ impl ConfigPrinter {
     }
 }
 
+/// Upgrades a configuration file to the latest version.
+#[derive(Debug)]
 pub struct ConfigUpgrader {
     config_file: Option<PathBuf>,
     output: Option<PathBuf>,
@@ -559,6 +571,7 @@ impl Display for ConfigUpgrader {
 }
 
 impl ConfigUpgrader {
+    /// Creates an upgrader. Without an `output` the configuration file is overwritten.
     #[must_use]
     pub const fn new(config_file: Option<PathBuf>, output: Option<PathBuf>) -> Self {
         Self {

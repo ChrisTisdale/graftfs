@@ -16,8 +16,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+//! The error raised when a shell is not supported.
+
 use snafu::Snafu;
 
+/// The shell is not supported by `graft`.
 #[derive(Debug, Snafu)]
 #[snafu(display("Failed to convert shell"))]
 pub struct ShellConverterError;

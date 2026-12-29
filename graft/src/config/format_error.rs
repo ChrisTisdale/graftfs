@@ -18,12 +18,21 @@
 
 use snafu::Snafu;
 
+/// An error caused by an unsupported logging format.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 #[snafu(visibility(pub))]
 pub enum FormatError {
+    /// The number is not a supported logging format.
     #[snafu(display("Invalid format type: {format}"))]
-    InvalidFormatType { format: i64 },
+    InvalidFormatType {
+        /// The unsupported value.
+        format: i64,
+    },
+    /// The text is not a supported logging format.
     #[snafu(display("Invalid format type: {format}"))]
-    InvalidFormatTypeString { format: String },
+    InvalidFormatTypeString {
+        /// The unsupported value.
+        format: String,
+    },
 }

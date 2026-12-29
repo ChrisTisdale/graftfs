@@ -55,7 +55,7 @@ jobs:
       - name: Cargo fmt
         run: cargo fmt --all -- --check
       - name: Cargo clippy
-        run: cargo clippy --all -- -W clippy::all -W clippy::pedantic -W clippy::nursery -D warnings
+        run: cargo clippy --all -- -D warnings
 
   build-docs:
     runs-on: ubuntu-latest
@@ -69,3 +69,23 @@ jobs:
           toolchain: stable
       - name: Docs Build
         run: cargo doc
+
+  deny:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Cargo deny
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories bans licenses sources
+
+  typos:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Typos
+        uses: crate-ci/typos@v1.53.0

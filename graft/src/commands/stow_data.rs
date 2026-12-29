@@ -37,6 +37,7 @@ impl Debug for StowFilter {
     }
 }
 
+/// The options that control how packages are stowed.
 #[derive(Default, Debug)]
 pub struct StowOptions {
     pub(crate) filter: StowFilter,
@@ -47,6 +48,7 @@ pub struct StowOptions {
     pub(crate) no_folding: bool,
 }
 
+/// The settings of a stow command.
 #[derive(Debug)]
 pub struct StowData {
     pub(crate) target: PathBuf,
@@ -102,6 +104,7 @@ impl Display for StowStrategies {
 }
 
 impl StowOptions {
+    /// Creates the options, compiling the `ignored` and `overrides` patterns.
     #[must_use]
     pub fn new<T: AsRef<str> + Display, I: Iterator<Item = T>, O: Iterator<Item = T>>(
         dot_file_prefix: Option<String>,
@@ -135,6 +138,7 @@ impl StowOptions {
 }
 
 impl StowData {
+    /// Creates the settings of a stow command.
     #[must_use]
     pub const fn new(target: PathBuf, packages: Vec<PathBuf>, options: StowOptions) -> Self {
         Self {

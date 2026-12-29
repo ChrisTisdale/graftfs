@@ -18,12 +18,15 @@
 
 use snafu::Snafu;
 
+/// An error caused by building a command without its required settings.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 #[snafu(visibility(pub))]
 pub enum CommandBuildError {
+    /// No target directory was provided.
     #[snafu(display("Missing target directory"))]
     MissingTargetDirectory,
+    /// No packages were provided.
     #[snafu(display("Missing stow directory"))]
     MissingStowDirectory,
 }

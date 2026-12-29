@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+//! Helpers that resolve paths, including the home directory shorthand (`~`).
+
 use crate::config::ResolveError;
 use crate::config::resolve_error::{CanonicalizeSnafu, StripPrefixSnafu};
 use snafu::ResultExt;

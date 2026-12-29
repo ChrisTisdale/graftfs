@@ -28,6 +28,7 @@ use std::path::{Path, PathBuf};
 use std::{env, fs, os, path};
 use tracing::{info, warn};
 
+/// The file system operations that commands are built on.
 pub trait CommandOperation {
     /// An iterator yielding results of path operations.
     type Item: Iterator<Item = Result<PathBuf, CommandError>>;
@@ -386,7 +387,9 @@ pub trait CommandOperation {
 /// - `Simulated`: Represents a simulated implementation type, often used for testing or scenarios where the operation doesn't interact with a real system.
 #[derive(Debug, PartialEq, Eq)]
 pub enum CommandOperationImpl {
+    /// Modifies the file system, printing each operation when color support is provided.
     Default(Option<ColorSupport>),
+    /// Prints each operation without modifying the file system.
     Simulated(Box<SimulatedData>),
 }
 
@@ -601,6 +604,7 @@ impl SimulatedData {
 /// by the standard library's `std::fs::read_dir` function. It allows for
 /// iterating over the entries of a directory and accessing metadata such as
 /// file names and file types.
+#[derive(Debug)]
 pub struct DirectoryReader {
     read_dir: ReadDir,
 }

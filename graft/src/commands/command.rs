@@ -39,6 +39,7 @@ use tracing::{debug, error, info, instrument, trace, warn};
 /// - `TData`: The type of the data associated with the command.
 /// - `TOperation`: A type that implements the `CommandOperation` trait. This defines the
 ///   operation associated with processing the command's data.
+#[derive(Debug)]
 pub struct CommandData<TData, TOperation: CommandOperation> {
     pub(crate) data: TData,
     pub(crate) operation: TOperation,
@@ -89,9 +90,13 @@ pub struct CommandData<TData, TOperation: CommandOperation> {
 /// }
 /// ```
 pub enum Command<TCommand: CommandOperation> {
+    /// Links packages into the target directory.
     Stow(CommandData<StowData, TCommand>),
+    /// Removes the links of packages from the target directory.
     Unstow(CommandData<UnstowData, TCommand>),
+    /// Unstows packages and then stows them again.
     Restow(CommandData<RestowData, TCommand>),
+    /// Lists the links of packages in the target directory.
     List(CommandData<ListData, TCommand>),
 }
 

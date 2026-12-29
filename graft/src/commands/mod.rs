@@ -16,8 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#![warn(clippy::pedantic)]
-#![warn(clippy::nursery)]
+//! The stow, unstow, restow, and list commands.
 
 mod color_support;
 mod command;

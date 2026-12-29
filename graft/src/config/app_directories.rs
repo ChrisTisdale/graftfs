@@ -53,13 +53,17 @@ const DEFAULT_LOG_PATH: &str = "~/.local/state/";
 #[cfg(target_os = "windows")]
 const DEFAULT_LOG_PATH: &str = "~\\AppData\\Local";
 
+/// The directories used by the application.
 #[derive(Debug, Ord, PartialOrd, Eq, PartialEq, Clone, Hash)]
 pub struct AppDirectories {
+    /// The directory of the global configuration file.
     pub config_dir: PathBuf,
+    /// The directory of the log files.
     pub log_dir: PathBuf,
 }
 
 impl AppDirectories {
+    /// Finds the directories from the environment, falling back to the platform defaults.
     #[must_use]
     pub fn load_directories() -> Self {
         let config_dir = Self::get_config_directory();

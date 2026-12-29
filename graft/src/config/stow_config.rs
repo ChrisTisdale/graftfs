@@ -24,13 +24,22 @@ use serde::{Deserialize, Deserializer, Serialize};
 use std::fmt::Display;
 use std::str::FromStr;
 
+/// How an item that already exists in the target directory is handled.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Default, ValueEnum)]
 #[repr(i64)]
 pub enum ConflictStrategy {
+    /// Stops with an error.
+    #[value(help = None)]
     #[default]
     Stop,
+    /// Keeps the existing item and continues.
+    #[value(help = None)]
     Skip,
+    /// Moves the existing item into the package and links to it.
+    #[value(help = None)]
     Adopt,
+    /// Removes the existing item and links to the package.
+    #[value(help = None)]
     Replace,
 }
 
@@ -97,12 +106,19 @@ impl Display for ConflictStrategy {
     }
 }
 
+/// How a package folder that already exists as a folder in the target directory is handled.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Default, ValueEnum)]
 #[repr(i64)]
 pub enum FolderConflictStrategy {
+    /// Keeps the existing folder and stows the items inside it.
+    #[value(help = None)]
     #[default]
     Merge,
+    /// Replaces the existing folder with a link, unless it has items that are not in the package.
+    #[value(help = None)]
     Replace,
+    /// Moves the contents of the existing folder into the package and links to it, when the folder matches an override pattern.
+    #[value(help = None)]
     Adopt,
 }
 
@@ -165,11 +181,16 @@ impl Display for FolderConflictStrategy {
     }
 }
 
+/// The regex engine used for ignored and override patterns.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Default, ValueEnum)]
 #[repr(i64)]
 pub enum RegexStrategy {
+    /// The Rust regex engine.
+    #[value(help = None)]
     #[default]
     Rust,
+    /// The PCRE2 regex engine.
+    #[value(help = None)]
     Pcre2,
 }
 
@@ -226,10 +247,15 @@ impl Display for RegexStrategy {
     }
 }
 
+/// How ignored and override patterns are evaluated.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Default, ValueEnum)]
 #[repr(i64)]
 pub enum MatchingStrategy {
+    /// Each pattern is compiled and matched separately.
+    #[value(help = None)]
     Individual,
+    /// All patterns are combined into a single matcher.
+    #[value(help = None)]
     #[default]
     Combined,
 }
@@ -287,11 +313,16 @@ impl Display for MatchingStrategy {
     }
 }
 
+/// The kind of path that links are created with.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Default, ValueEnum)]
 #[repr(i64)]
 pub enum LinkingStrategy {
+    /// Links use a relative path when possible.
+    #[value(help = None)]
     #[default]
     Short,
+    /// Links use the full path of the package item.
+    #[value(help = None)]
     Full,
 }
 
@@ -348,18 +379,25 @@ impl Display for LinkingStrategy {
     }
 }
 
+/// The stow settings of a configuration file.
 #[derive(Debug, Default, Serialize, Deserialize, Eq, PartialEq, Hash)]
 pub struct StowConfig {
+    /// The kind of path that links are created with.
     #[serde(default)]
     pub linking_strategy: LinkingStrategy,
+    /// The regex engine used for ignored and override patterns.
     #[serde(default)]
     pub regex_strategy: RegexStrategy,
+    /// How ignored and override patterns are evaluated.
     #[serde(default)]
     pub matching_strategy: MatchingStrategy,
+    /// How existing items are handled.
     #[serde(default)]
     pub conflict_strategy: ConflictStrategy,
+    /// How existing folders are handled.
     #[serde(default)]
     pub folder_conflict_strategy: FolderConflictStrategy,
+    /// Whether operations are printed as they are performed.
     #[serde(default)]
     pub printing_enabled: bool,
 }

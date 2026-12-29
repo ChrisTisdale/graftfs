@@ -31,7 +31,7 @@ use std::path::PathBuf;
 ///
 /// This builder stores the shared command configuration, such as the target
 /// directory, stow directory, and the selected command operation mode.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct CommandBuilder<T: CommandOperation> {
     target: Option<PathBuf>,
     packages: Option<Vec<PathBuf>>,
@@ -43,7 +43,7 @@ pub struct CommandBuilder<T: CommandOperation> {
 ///
 /// This type extends [`CommandBuilder`] with stow-specific options such as
 /// ignored patterns, folder folding, and adopt behavior.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct StowCommandBuilder<T: CommandOperation> {
     builder: CommandBuilder<T>,
     ignored: HashSet<String>,
@@ -56,7 +56,7 @@ pub struct StowCommandBuilder<T: CommandOperation> {
 ///
 /// This type wraps [`CommandBuilder`] and provides the configuration needed
 /// to build an unstow command.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct UnstowCommandBuilder<T: CommandOperation> {
     builder: CommandBuilder<T>,
 }
@@ -65,18 +65,17 @@ pub struct UnstowCommandBuilder<T: CommandOperation> {
 ///
 /// This type reuses the stowed configuration builder and adds restow-specific
 /// command construction.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct RestowCommandBuilder<T: CommandOperation> {
     stow_command: StowCommandBuilder<T>,
 }
 
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct ListCommandBuilder<T: CommandOperation> {
     builder: CommandBuilder<T>,
     color_support: ColorSupport,
 }
 
-#[allow(unused)]
 impl<T: CommandOperation + Default> CommandBuilder<T> {
     /// Creates a new command builder with default settings.
     #[must_use]
@@ -167,7 +166,6 @@ impl<T: CommandOperation + Default> CommandBuilder<T> {
     }
 }
 
-#[allow(unused)]
 impl<T: CommandOperation + Default> UnstowCommandBuilder<T> {
     /// Creates a new unstow command builder with default settings.
     #[must_use]
@@ -261,7 +259,6 @@ impl<T: CommandOperation + Default> UnstowCommandBuilder<T> {
     }
 }
 
-#[allow(unused)]
 impl<T: CommandOperation + Default> StowCommandBuilder<T> {
     /// Creates a new stow command builder with default settings.
     #[must_use]
@@ -441,7 +438,6 @@ impl<T: CommandOperation + Default> StowCommandBuilder<T> {
     }
 }
 
-#[allow(unused)]
 impl<T: CommandOperation + Default> RestowCommandBuilder<T> {
     /// Creates a new restow command builder with default settings.
     #[must_use]
@@ -614,7 +610,6 @@ impl<T: CommandOperation + Default> RestowCommandBuilder<T> {
     }
 }
 
-#[allow(unused)]
 impl<T: CommandOperation + Default> ListCommandBuilder<T> {
     /// Creates a new list command builder with default settings.
     #[must_use]

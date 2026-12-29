@@ -18,11 +18,20 @@
 
 use snafu::Snafu;
 
+/// An error caused by an unsupported conflict strategy.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 pub enum ConflictStrategyError {
+    /// The number is not a supported conflict strategy.
     #[snafu(display("Invalid conflict strategy: {strategy}"))]
-    InvalidConflictStrategy { strategy: i64 },
+    InvalidConflictStrategy {
+        /// The unsupported value.
+        strategy: i64,
+    },
+    /// The text is not a supported conflict strategy.
     #[snafu(display("Invalid conflict strategy: {strategy}"))]
-    InvalidConflictStrategyString { strategy: String },
+    InvalidConflictStrategyString {
+        /// The unsupported value.
+        strategy: String,
+    },
 }

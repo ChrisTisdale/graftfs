@@ -18,12 +18,21 @@
 
 use snafu::Snafu;
 
+/// An error caused by an unsupported log rotation.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 #[snafu(visibility(pub))]
 pub enum RotationError {
+    /// The number is not a supported log rotation.
     #[snafu(display("Invalid rotation type: {rotation_type}"))]
-    InvalidRotationType { rotation_type: i64 },
+    InvalidRotationType {
+        /// The unsupported value.
+        rotation_type: i64,
+    },
+    /// The text is not a supported log rotation.
     #[snafu(display("Invalid rotation type: {rotation_type}"))]
-    InvalidRotationTypeString { rotation_type: String },
+    InvalidRotationTypeString {
+        /// The unsupported value.
+        rotation_type: String,
+    },
 }
