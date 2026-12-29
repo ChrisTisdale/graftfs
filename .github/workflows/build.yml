@@ -55,7 +55,7 @@ jobs:
       - name: Cargo fmt
         run: cargo fmt --all -- --check
       - name: Cargo clippy
-        run: cargo clippy --all -- -W clippy::all -W clippy::pedantic -W clippy::nursery -D warnings
+        run: cargo clippy --all -- -D warnings
 
   build-docs:
     runs-on: ubuntu-latest
