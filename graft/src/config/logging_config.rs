@@ -42,15 +42,28 @@ use tracing_log::{LogTracer, log};
 
 const DEFAULT_LOG_FILE: &str = "graft.log";
 
+/// The lowest severity that is logged.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Default, ValueEnum)]
 #[repr(i64)]
 pub enum LoggingLevel {
+    /// Nothing is logged.
+    #[value(help = None)]
     Off = 0,
+    /// Everything is logged.
+    #[value(help = None)]
     Trace,
+    /// Debugging messages and above are logged.
+    #[value(help = None)]
     Debug,
+    /// Informational messages and above are logged.
+    #[value(help = None)]
     Info,
+    /// Warnings and errors are logged.
+    #[value(help = None)]
     #[default]
     Warn,
+    /// Only errors are logged.
+    #[value(help = None)]
     Error,
 }
 
@@ -179,32 +192,43 @@ impl From<LoggingLevel> for log::LevelFilter {
     }
 }
 
+/// The set of span events that are logged.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
 pub struct TracingSpan(pub(crate) u8);
 
 impl TracingSpan {
+    /// No events.
     pub const NONE: Self = Self(0b0000);
+    /// A span is created.
     pub const NEW: Self = Self(0b0001);
+    /// A span is entered.
     pub const ENTER: Self = Self(0b0010);
+    /// A span is exited.
     pub const EXIT: Self = Self(0b0100);
+    /// A span is closed.
     pub const CLOSE: Self = Self(0b1000);
+    /// Every event.
     pub const ALL: Self = Self(0b1111);
 
+    /// Returns whether every event in `other` is also in this set.
     #[must_use]
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }
 
+    /// Iterates over the names of the events in this set.
     #[must_use]
     pub fn iter_names(self) -> TracingSpanNamesIterator {
         TracingSpanNamesIterator(self.into_iter())
     }
 
+    /// Iterates over every event.
     #[must_use]
     pub fn iter_all() -> TracingSpanIterator {
         Self::ALL.into_iter()
     }
 
+    /// Iterates over the names of every event.
     #[must_use]
     pub fn iter_all_names() -> TracingSpanNamesIterator {
         TracingSpanNamesIterator(Self::ALL.into_iter())
@@ -329,6 +353,7 @@ impl Not for TracingSpan {
     }
 }
 
+#[derive(Debug)]
 pub struct TracingSpanIterator {
     span: TracingSpan,
     current: u8,
@@ -356,6 +381,7 @@ impl Iterator for TracingSpanIterator {
     }
 }
 
+#[derive(Debug)]
 pub struct TracingSpanNamesIterator(TracingSpanIterator);
 
 impl Iterator for TracingSpanNamesIterator {
@@ -419,10 +445,15 @@ impl Display for TracingSpan {
     }
 }
 
+/// The stream used when logging to the console.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, Default, ValueEnum)]
 #[repr(i64)]
 pub enum ConsoleLoggingStream {
+    /// Logs are written to stdout.
+    #[value(help = None)]
     Stdout = 1,
+    /// Logs are written to stderr.
+    #[value(help = None)]
     #[default]
     Stderr,
 }
@@ -585,12 +616,19 @@ impl Display for RotationType {
     }
 }
 
+/// The format of log messages.
 #[derive(Debug, Default, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd, ValueEnum)]
 #[repr(i64)]
 pub enum LoggingFormat {
+    /// Compact, single line messages.
+    #[value(help = None)]
     #[default]
     Compact = 1,
+    /// Verbose, multi-line messages.
+    #[value(help = None)]
     Pretty,
+    /// Messages formatted as JSON.
+    #[value(help = None)]
     Json,
 }
 
@@ -731,22 +769,32 @@ const fn default_max_log_files() -> usize {
     5
 }
 
+/// The logging settings of a configuration file.
 #[derive(Debug, Serialize, Deserialize, Eq, PartialEq, Hash)]
 pub struct LoggingConfig {
+    /// The lowest severity that is logged.
     #[serde(default)]
     pub level: LoggingLevel,
+    /// The stream used when logging to the console.
     #[serde(default)]
     pub stream: ConsoleLoggingStream,
+    /// The format of log messages.
     #[serde(default)]
     pub format: LoggingFormat,
+    /// How often a new log file is started.
     #[serde(default)]
     pub rotation: RotationType,
+    /// The name of the log file. Logs are written to the console unless this and `logging_path` are set.
     pub file: Option<PathBuf>,
+    /// The directory of the log files.
     pub logging_path: Option<PathBuf>,
+    /// The span events that are logged.
     #[serde(default)]
     pub tracing_span: TracingSpan,
+    /// The number of log files to keep.
     #[serde(default = "default_max_log_files")]
     pub max_log_files: usize,
+    /// Whether console logs are colored.
     #[serde(default = "default_color_support")]
     pub color_support: bool,
 }

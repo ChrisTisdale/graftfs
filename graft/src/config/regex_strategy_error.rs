@@ -18,11 +18,20 @@
 
 use snafu::Snafu;
 
+/// An error caused by an unsupported regex strategy.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 pub enum RegexStrategyError {
+    /// The number is not a supported regex strategy.
     #[snafu(display("Invalid regex strategy: {strategy}"))]
-    InvalidRegexStrategy { strategy: i64 },
+    InvalidRegexStrategy {
+        /// The unsupported value.
+        strategy: i64,
+    },
+    /// The text is not a supported regex strategy.
     #[snafu(display("Invalid regex strategy: {strategy}"))]
-    InvalidRegexStrategyString { strategy: String },
+    InvalidRegexStrategyString {
+        /// The unsupported value.
+        strategy: String,
+    },
 }

@@ -18,6 +18,7 @@
 
 use std::path::PathBuf;
 
+/// The settings of an unstow command.
 #[derive(Debug)]
 pub struct UnstowData {
     pub(crate) target: PathBuf,
@@ -26,6 +27,7 @@ pub struct UnstowData {
 }
 
 impl UnstowData {
+    /// Creates the settings of an unstow command.
     #[must_use]
     pub const fn new(target: PathBuf, packages: Vec<PathBuf>, dot_file_prefix: Option<String>) -> Self {
         Self {

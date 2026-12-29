@@ -16,8 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#![warn(clippy::pedantic)]
-#![warn(clippy::nursery)]
+//! The application configuration.
 
 mod app_configuration;
 mod app_directories;
@@ -78,18 +77,25 @@ pub use stow_config::{
 use toml::de::DeTable;
 pub use tracing_span_error::TracingSpanError;
 
+/// The contents of a configuration file.
 #[derive(Debug, Serialize, Deserialize, Eq, PartialEq, Hash)]
 pub struct Config {
+    /// The version of the configuration format.
     #[serde(default)]
     pub version: ConfigFileVersion,
+    /// Where the ignored patterns are read from.
     #[serde(default)]
     pub ignored: Ignored,
+    /// The logging settings.
     #[serde(default)]
     pub logging: LoggingConfig,
+    /// Where the override patterns are read from.
     #[serde(default)]
     pub overrides: Overrides,
+    /// The color settings.
     #[serde(default)]
     pub color: ColorConfig,
+    /// The settings used when stowing packages.
     #[serde(default)]
     pub stow: StowConfig,
 }
@@ -862,27 +868,30 @@ mod tests {
     }
 
     #[rstest]
-    #[case(ConfigFileVersion::V1, LoggingLevel::Off)]
-    #[case(ConfigFileVersion::V1, LoggingLevel::Trace)]
-    #[case(ConfigFileVersion::V1, LoggingLevel::Debug)]
-    #[case(ConfigFileVersion::V1, LoggingLevel::Info)]
-    #[case(ConfigFileVersion::V1, LoggingLevel::Warn)]
-    #[case(ConfigFileVersion::V1, LoggingLevel::Error)]
-    #[case(ConfigFileVersion::V2, LoggingLevel::Off)]
-    #[case(ConfigFileVersion::V2, LoggingLevel::Trace)]
-    #[case(ConfigFileVersion::V2, LoggingLevel::Debug)]
-    #[case(ConfigFileVersion::V2, LoggingLevel::Info)]
-    #[case(ConfigFileVersion::V2, LoggingLevel::Warn)]
-    #[case(ConfigFileVersion::V2, LoggingLevel::Error)]
-    fn toml_logging_level_can_use_numeric_value(#[case] version: ConfigFileVersion, #[case] level: LoggingLevel) {
+    #[case(ConfigFileVersion::V1, 0, LoggingLevel::Off)]
+    #[case(ConfigFileVersion::V1, 1, LoggingLevel::Trace)]
+    #[case(ConfigFileVersion::V1, 2, LoggingLevel::Debug)]
+    #[case(ConfigFileVersion::V1, 3, LoggingLevel::Info)]
+    #[case(ConfigFileVersion::V1, 4, LoggingLevel::Warn)]
+    #[case(ConfigFileVersion::V1, 5, LoggingLevel::Error)]
+    #[case(ConfigFileVersion::V2, 0, LoggingLevel::Off)]
+    #[case(ConfigFileVersion::V2, 1, LoggingLevel::Trace)]
+    #[case(ConfigFileVersion::V2, 2, LoggingLevel::Debug)]
+    #[case(ConfigFileVersion::V2, 3, LoggingLevel::Info)]
+    #[case(ConfigFileVersion::V2, 4, LoggingLevel::Warn)]
+    #[case(ConfigFileVersion::V2, 5, LoggingLevel::Error)]
+    fn toml_logging_level_can_use_numeric_value(
+        #[case] version: ConfigFileVersion,
+        #[case] value: i64,
+        #[case] level: LoggingLevel,
+    ) {
         let config_content = format!(
             r#"
             version = "{version}"
 
             [logging]
-            level = {}
-            "#,
-            level as i64
+            level = {value}
+            "#
         );
 
         let config: Config = toml::from_str(config_content.as_str()).expect("Failed to parse TOML");
@@ -921,19 +930,22 @@ mod tests {
     }
 
     #[rstest]
-    #[case(ConfigFileVersion::V1, RotationType::Hourly)]
-    #[case(ConfigFileVersion::V1, RotationType::Daily)]
-    #[case(ConfigFileVersion::V2, RotationType::Hourly)]
-    #[case(ConfigFileVersion::V2, RotationType::Daily)]
-    fn toml_rotation_can_use_numeric_value(#[case] version: ConfigFileVersion, #[case] rotation: RotationType) {
+    #[case(ConfigFileVersion::V1, 1, RotationType::Hourly)]
+    #[case(ConfigFileVersion::V1, 2, RotationType::Daily)]
+    #[case(ConfigFileVersion::V2, 1, RotationType::Hourly)]
+    #[case(ConfigFileVersion::V2, 2, RotationType::Daily)]
+    fn toml_rotation_can_use_numeric_value(
+        #[case] version: ConfigFileVersion,
+        #[case] value: i64,
+        #[case] rotation: RotationType,
+    ) {
         let config_content = format!(
             r#"
             version = "{version}"
 
             [logging]
-            rotation = {}
-            "#,
-            rotation as i64
+            rotation = {value}
+            "#
         );
 
         let config: Config = toml::from_str(config_content.as_str()).expect("Failed to parse TOML");
@@ -998,21 +1010,24 @@ mod tests {
     }
 
     #[rstest]
-    #[case(ConfigFileVersion::V1, LoggingFormat::Compact)]
-    #[case(ConfigFileVersion::V1, LoggingFormat::Json)]
-    #[case(ConfigFileVersion::V1, LoggingFormat::Pretty)]
-    #[case(ConfigFileVersion::V2, LoggingFormat::Compact)]
-    #[case(ConfigFileVersion::V2, LoggingFormat::Json)]
-    #[case(ConfigFileVersion::V2, LoggingFormat::Pretty)]
-    fn toml_logging_format_can_use_numeric_value(#[case] version: ConfigFileVersion, #[case] format: LoggingFormat) {
+    #[case(ConfigFileVersion::V1, 1, LoggingFormat::Compact)]
+    #[case(ConfigFileVersion::V1, 3, LoggingFormat::Json)]
+    #[case(ConfigFileVersion::V1, 2, LoggingFormat::Pretty)]
+    #[case(ConfigFileVersion::V2, 1, LoggingFormat::Compact)]
+    #[case(ConfigFileVersion::V2, 3, LoggingFormat::Json)]
+    #[case(ConfigFileVersion::V2, 2, LoggingFormat::Pretty)]
+    fn toml_logging_format_can_use_numeric_value(
+        #[case] version: ConfigFileVersion,
+        #[case] value: i64,
+        #[case] format: LoggingFormat,
+    ) {
         let config_content = format!(
             r#"
             version = "{version}"
 
             [logging]
-            format = {}
-            "#,
-            format as i64
+            format = {value}
+            "#
         );
 
         let config: Config = toml::from_str(config_content.as_str()).expect("Failed to parse TOML");
@@ -1051,12 +1066,13 @@ mod tests {
     }
 
     #[rstest]
-    #[case(ConfigFileVersion::V1, ConsoleLoggingStream::Stdout)]
-    #[case(ConfigFileVersion::V1, ConsoleLoggingStream::Stderr)]
-    #[case(ConfigFileVersion::V2, ConsoleLoggingStream::Stdout)]
-    #[case(ConfigFileVersion::V2, ConsoleLoggingStream::Stderr)]
+    #[case(ConfigFileVersion::V1, 1, ConsoleLoggingStream::Stdout)]
+    #[case(ConfigFileVersion::V1, 2, ConsoleLoggingStream::Stderr)]
+    #[case(ConfigFileVersion::V2, 1, ConsoleLoggingStream::Stdout)]
+    #[case(ConfigFileVersion::V2, 2, ConsoleLoggingStream::Stderr)]
     fn toml_console_logging_stream_can_use_numeric_value(
         #[case] version: ConfigFileVersion,
+        #[case] value: i64,
         #[case] stream: ConsoleLoggingStream,
     ) {
         let config_content = format!(
@@ -1064,9 +1080,8 @@ mod tests {
             version = "{version}"
 
             [logging]
-            stream = {}
-            "#,
-            stream as i64
+            stream = {value}
+            "#
         );
 
         let config: Config = toml::from_str(config_content.as_str()).expect("Failed to parse TOML");
@@ -1503,12 +1518,13 @@ mod tests {
     }
 
     #[rstest]
-    #[case(ConfigFileVersion::V1, LinkingStrategy::Short)]
-    #[case(ConfigFileVersion::V1, LinkingStrategy::Full)]
-    #[case(ConfigFileVersion::V2, LinkingStrategy::Short)]
-    #[case(ConfigFileVersion::V2, LinkingStrategy::Full)]
+    #[case(ConfigFileVersion::V1, 0, LinkingStrategy::Short)]
+    #[case(ConfigFileVersion::V1, 1, LinkingStrategy::Full)]
+    #[case(ConfigFileVersion::V2, 0, LinkingStrategy::Short)]
+    #[case(ConfigFileVersion::V2, 1, LinkingStrategy::Full)]
     fn toml_linking_strategy_can_use_numeric_value(
         #[case] version: ConfigFileVersion,
+        #[case] value: i64,
         #[case] strategy: LinkingStrategy,
     ) {
         let config_content = format!(
@@ -1516,9 +1532,8 @@ mod tests {
             version = "{version}"
 
             [stow]
-            linking_strategy = {}
-            "#,
-            strategy as i64
+            linking_strategy = {value}
+            "#
         );
 
         let config: Config = toml::from_str(&config_content).expect("Failed to parse TOML");
@@ -1557,19 +1572,22 @@ mod tests {
     }
 
     #[rstest]
-    #[case(ConfigFileVersion::V1, RegexStrategy::Rust)]
-    #[case(ConfigFileVersion::V1, RegexStrategy::Pcre2)]
-    #[case(ConfigFileVersion::V2, RegexStrategy::Rust)]
-    #[case(ConfigFileVersion::V2, RegexStrategy::Pcre2)]
-    fn toml_regex_strategy_can_use_numeric_value(#[case] version: ConfigFileVersion, #[case] strategy: RegexStrategy) {
+    #[case(ConfigFileVersion::V1, 0, RegexStrategy::Rust)]
+    #[case(ConfigFileVersion::V1, 1, RegexStrategy::Pcre2)]
+    #[case(ConfigFileVersion::V2, 0, RegexStrategy::Rust)]
+    #[case(ConfigFileVersion::V2, 1, RegexStrategy::Pcre2)]
+    fn toml_regex_strategy_can_use_numeric_value(
+        #[case] version: ConfigFileVersion,
+        #[case] value: i64,
+        #[case] strategy: RegexStrategy,
+    ) {
         let config_content = format!(
             r#"
             version = "{version}"
 
             [stow]
-            regex_strategy = {}
-            "#,
-            strategy as i64
+            regex_strategy = {value}
+            "#
         );
 
         let config: Config = toml::from_str(&config_content).expect("Failed to parse TOML");
@@ -1608,12 +1626,13 @@ mod tests {
     }
 
     #[rstest]
-    #[case(ConfigFileVersion::V1, MatchingStrategy::Individual)]
-    #[case(ConfigFileVersion::V1, MatchingStrategy::Combined)]
-    #[case(ConfigFileVersion::V2, MatchingStrategy::Individual)]
-    #[case(ConfigFileVersion::V2, MatchingStrategy::Combined)]
+    #[case(ConfigFileVersion::V1, 0, MatchingStrategy::Individual)]
+    #[case(ConfigFileVersion::V1, 1, MatchingStrategy::Combined)]
+    #[case(ConfigFileVersion::V2, 0, MatchingStrategy::Individual)]
+    #[case(ConfigFileVersion::V2, 1, MatchingStrategy::Combined)]
     fn toml_matching_strategy_can_use_numeric_value(
         #[case] version: ConfigFileVersion,
+        #[case] value: i64,
         #[case] strategy: MatchingStrategy,
     ) {
         let config_content = format!(
@@ -1621,9 +1640,8 @@ mod tests {
             version = "{version}"
 
             [stow]
-            matching_strategy = {}
-            "#,
-            strategy as i64
+            matching_strategy = {value}
+            "#
         );
 
         let config: Config = toml::from_str(&config_content).expect("Failed to parse TOML");
@@ -1674,16 +1692,17 @@ mod tests {
     }
 
     #[rstest]
-    #[case(ConfigFileVersion::V1, ConflictStrategy::Stop)]
-    #[case(ConfigFileVersion::V1, ConflictStrategy::Skip)]
-    #[case(ConfigFileVersion::V1, ConflictStrategy::Adopt)]
-    #[case(ConfigFileVersion::V1, ConflictStrategy::Replace)]
-    #[case(ConfigFileVersion::V2, ConflictStrategy::Stop)]
-    #[case(ConfigFileVersion::V2, ConflictStrategy::Skip)]
-    #[case(ConfigFileVersion::V2, ConflictStrategy::Adopt)]
-    #[case(ConfigFileVersion::V2, ConflictStrategy::Replace)]
+    #[case(ConfigFileVersion::V1, 0, ConflictStrategy::Stop)]
+    #[case(ConfigFileVersion::V1, 1, ConflictStrategy::Skip)]
+    #[case(ConfigFileVersion::V1, 2, ConflictStrategy::Adopt)]
+    #[case(ConfigFileVersion::V1, 3, ConflictStrategy::Replace)]
+    #[case(ConfigFileVersion::V2, 0, ConflictStrategy::Stop)]
+    #[case(ConfigFileVersion::V2, 1, ConflictStrategy::Skip)]
+    #[case(ConfigFileVersion::V2, 2, ConflictStrategy::Adopt)]
+    #[case(ConfigFileVersion::V2, 3, ConflictStrategy::Replace)]
     fn toml_conflicting_strategy_can_use_numeric_value(
         #[case] version: ConfigFileVersion,
+        #[case] value: i64,
         #[case] strategy: ConflictStrategy,
     ) {
         let config_content = format!(
@@ -1691,9 +1710,8 @@ mod tests {
             version = "{version}"
 
             [stow]
-            conflict_strategy = {}
-            "#,
-            strategy as i64
+            conflict_strategy = {value}
+            "#
         );
 
         let config: Config = toml::from_str(&config_content).expect("Failed to parse TOML");

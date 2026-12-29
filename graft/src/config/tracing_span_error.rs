@@ -18,12 +18,21 @@
 
 use snafu::Snafu;
 
+/// An error caused by an unsupported tracing span.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 #[snafu(visibility(pub))]
 pub enum TracingSpanError {
+    /// The number is not a supported tracing span.
     #[snafu(display("Unsupported config file tracing span: {span}"))]
-    UnsupportedTracingSpan { span: i64 },
+    UnsupportedTracingSpan {
+        /// The unsupported value.
+        span: i64,
+    },
+    /// The text is not a supported tracing span.
     #[snafu(display("Unsupported config file tracing span: {span}"))]
-    UnsupportedTracingSpanString { span: String },
+    UnsupportedTracingSpanString {
+        /// The unsupported value.
+        span: String,
+    },
 }

@@ -18,11 +18,20 @@
 
 use snafu::Snafu;
 
+/// An error caused by an unsupported linking strategy.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 pub enum LinkingStrategyError {
+    /// The number is not a supported linking strategy.
     #[snafu(display("Invalid linking strategy: {strategy}"))]
-    InvalidLinkingStrategy { strategy: i64 },
+    InvalidLinkingStrategy {
+        /// The unsupported value.
+        strategy: i64,
+    },
+    /// The text is not a supported linking strategy.
     #[snafu(display("Invalid linking strategy: {strategy}"))]
-    InvalidLinkingStrategyString { strategy: String },
+    InvalidLinkingStrategyString {
+        /// The unsupported value.
+        strategy: String,
+    },
 }

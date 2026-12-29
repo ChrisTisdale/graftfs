@@ -16,14 +16,22 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+//! The actions that the application can run.
+
 use crate::command_line_args::{CompletionPrinter, ConfigPrinter, ConfigUpgrader};
 use crate::commands::{Command, CommandOperation};
 use std::fmt::{Display, Formatter};
 
+/// The action selected by the command line arguments.
+#[derive(Debug)]
 pub enum Executor<T: CommandOperation> {
+    /// Runs a stow, unstow, restow, or list command.
     Command(Command<T>),
+    /// Writes shell completions.
     Completion(CompletionPrinter),
+    /// Exports the configuration.
     Export(ConfigPrinter),
+    /// Upgrades a configuration file.
     Upgrade(ConfigUpgrader),
 }
 

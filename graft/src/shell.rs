@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+//! The shells that completions can be generated for.
+
 use crate::shell_converter_error::ShellConverterError;
 use clap::builder::PossibleValue;
 use clap::{Command, ValueEnum};
@@ -23,14 +25,20 @@ use clap_complete::Generator;
 use std::fmt::{Display, Formatter};
 use std::io::{Error, Write};
 
+/// A shell that completions can be generated for.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-#[allow(clippy::enum_variant_names)]
 pub enum Shell {
+    /// Bash.
     Bash,
+    /// Fish.
     Fish,
+    /// Elvish.
     Elvish,
+    /// `PowerShell`.
     PowerShell,
+    /// Zsh.
     Zsh,
+    /// Nushell.
     #[cfg(feature = "nushell")]
     Nushell,
 }
@@ -51,6 +59,7 @@ impl TryFrom<clap_complete::Shell> for Shell {
 }
 
 impl Shell {
+    /// Detects the current shell from the environment.
     #[must_use]
     pub fn from_env() -> Option<Self> {
         clap_complete::Shell::from_env().and_then(|s| s.try_into().ok())

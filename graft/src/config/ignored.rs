@@ -20,10 +20,13 @@ use serde::{Deserialize, Serialize};
 use std::fmt::Display;
 use std::path::PathBuf;
 
+/// The file that lists the patterns of the items that are not stowed.
 #[derive(Debug, Serialize, Deserialize, Eq, PartialEq, Hash, Ord, PartialOrd)]
 pub struct Ignored {
+    /// The path of the file.
     #[serde(default = "default_ignored")]
     pub file: PathBuf,
+    /// The character that starts a comment in the file.
     #[serde(default = "default_comment")]
     pub comment: char,
 }

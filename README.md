@@ -30,7 +30,7 @@ allowing you to keep your configuration files in a central repository while syml
 
 ### From Crates IO
 
-1. Install this package from creates IO by running the following command:
+1. Install this package from crates.io by running the following command:
 
    ```bash
    cargo install graftfs --locked
@@ -129,7 +129,7 @@ Nushell support can be enabled by enabling the nushell feature flag. To enable n
 with the following command:
 
 ```bash
-cargo install graftfs --feature nushell --locked
+cargo install graftfs --features nushell --locked
 ```
 
 Configure Nushell completions by adding the following to your `~/.config/nushell/config.nu` file:
@@ -362,7 +362,7 @@ Colors can be specified as either a string (e.g., 'Green') or a hex code (e.g., 
   - Possible values: 'stdout', 'stderr'
 - `format`: The log format (default: 'Compact')
   - Possible values: 'compact', 'pretty', 'json'
-- `logging_path`: The path to the log file. When no file is provided, the logging will output to sterr (default: None)
+- `logging_path`: The path to the log file. When no file is provided, the logging will output to stderr (default: None)
 - `rotation`: The log rotation mode (default: Daily)
   - Possible values: 'daily', 'hourly'
 - `tracing_span`: The tracing span type to use (default: 'Enter | Close | Exit')
@@ -403,13 +403,12 @@ Colors can be specified as either a string (e.g., 'Green') or a hex code (e.g., 
 
 - `linking_strategy`: The linking strategy to use when stowing files (default: 'short')
   - Possible values: 'short', 'full'
-- `regex_strategy`: The regex strategy to use when checking against ignored and overriden files for stowing (default:
+- `regex_strategy`: The regex strategy to use when checking against ignored and overridden files for stowing (default:
   'rust')
   - Possible values: 'rust', 'pcre2'
-- `matching_strategy`: The matching strategy to use when evaluating the ignored and overriden files for stowing
+- `matching_strategy`: The matching strategy to use when evaluating the ignored and overridden files for stowing
   (default: 'combined')
   - Possible values: 'combined', 'individual'
-- `printing_enable`: Whether to enable printing detailed information for stowing or unstowing.
 - `conflict_strategy`: The conflict strategy to use when evaluating file conflicts (default: 'stop')
   - Possible values: 'stop', 'skip', 'adopt', 'replace'
 - `folder_conflict_strategy`: The strategy to use when a folder in the package already exists as a folder in the target
@@ -427,11 +426,11 @@ Colors can be specified as either a string (e.g., 'Green') or a hex code (e.g., 
 
 ### Configuration Location
 
-#### MacOS
+#### macOS
 
-On MacOS, the configuration files will be located in the following locations:
+On macOS, the configuration files will be located in the following locations:
 
-- IF GRAFT_CONFIG_DIR is set, `$GRAFT_CONFIG_DIR/config.toml`
+- If GRAFT_CONFIG_DIR is set, `$GRAFT_CONFIG_DIR/config.toml`
 - If XDG_CONFIG_HOME is set, `$XDG_CONFIG_HOME/graft/config.toml`
 - If XDG_CONFIG_HOME is not set, `~/Library/Application Support/graft/config.toml`
 
@@ -439,7 +438,7 @@ On MacOS, the configuration files will be located in the following locations:
 
 On Linux, the configuration files will be located in the following locations:
 
-- IF GRAFT_CONFIG_DIR is set, `$GRAFT_CONFIG_DIR/config.toml`
+- If GRAFT_CONFIG_DIR is set, `$GRAFT_CONFIG_DIR/config.toml`
 - If XDG_CONFIG_HOME is set, `$XDG_CONFIG_HOME/graft/config.toml`
 - If XDG_CONFIG_HOME is not set, `~/.config/graft/config.toml`
 
@@ -447,7 +446,7 @@ On Linux, the configuration files will be located in the following locations:
 
 On Windows, the configuration files will be located in the following locations:
 
-- IF GRAFT_CONFIG_DIR is set, `%GRAFT_CONFIG_DIR%\config.toml`
+- If GRAFT_CONFIG_DIR is set, `%GRAFT_CONFIG_DIR%\config.toml`
 - `%APPDATA%\graft\config.toml`
 
 ### Ignore Files
@@ -460,7 +459,7 @@ file supports regex patterns and comments starting with `#`.
 ### Windows Support
 
 For Windows, graftfs will require either enabling developer mode or running as an administrator. This is because graftfs
-use symlinks which on Windows require admin privileges. For more information or how to not need admin access,
+uses symlinks which on Windows require admin privileges. For more information or how to not need admin access,
 see [create-symbolic-links](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/create-symbolic-links).
 If you would like to enable developer mode,
 see [enable-developer-mode](https://docs.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development)

@@ -22,10 +22,13 @@ use serde::{Deserialize, Serialize};
 use std::fmt::Display;
 use std::str::FromStr;
 
+/// The version of the configuration file format.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(i64)]
 pub enum ConfigFileVersion {
+    /// Version 1.
     V1 = 1,
+    /// Version 2, the latest version.
     #[default]
     V2 = 2,
 }
@@ -67,7 +70,10 @@ impl FromStr for ConfigFileVersion {
 
 impl Serialize for ConfigFileVersion {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_i64(*self as i64)
+        serializer.serialize_i64(match self {
+            Self::V1 => 1,
+            Self::V2 => 2,
+        })
     }
 }
 

@@ -18,32 +18,52 @@
 
 use snafu::Snafu;
 
+/// An error raised while reading or writing a configuration file.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 #[snafu(visibility(pub))]
 pub enum ConfigError {
+    /// A file could not be read.
     #[snafu(display("Failed to read file {file}"))]
     FileReadError {
+        /// The path of the file.
         file: String,
+        /// The underlying error.
         source: std::io::Error,
     },
+    /// A file is not valid TOML.
     #[snafu(display("Failed to parse TOML file {file}"))]
     TomlError {
+        /// The path of the file.
         file: String,
+        /// The underlying error.
         #[snafu(source(from(toml::de::Error, Box::new)))]
         source: Box<toml::de::Error>,
     },
+    /// The home directory could not be found.
     #[snafu(display("Unable to find home directory"))]
     UnableToFindHomeDirectory,
+    /// A file path could not be resolved.
     #[snafu(display("Failed to resolve the file {file}"))]
     ResolveError {
+        /// The path that could not be resolved.
         file: String,
+        /// The underlying error.
         source: crate::config::ResolveError,
     },
+    /// The configuration could not be converted to TOML.
     #[snafu(display("Failed to write TOML file"))]
-    TomlWriteError { source: toml::ser::Error },
+    TomlWriteError {
+        /// The underlying error.
+        source: toml::ser::Error,
+    },
+    /// The configuration could not be written.
     #[snafu(display("Failed to write TOML file"))]
-    WriteError { source: std::io::Error },
+    WriteError {
+        /// The underlying error.
+        source: std::io::Error,
+    },
+    /// No configuration file was found.
     #[snafu(display("Missing config file"))]
     MissingConfigFile,
 }

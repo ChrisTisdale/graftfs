@@ -18,21 +18,33 @@
 
 use snafu::Snafu;
 
+/// An error raised while resolving a path.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 #[snafu(visibility(pub))]
 pub enum ResolveError {
+    /// A path could not be canonicalized.
     #[snafu(display("Unable to canonicalize path {path}"))]
     CanonicalizeError {
+        /// The path that failed.
         path: String,
+        /// The underlying error.
         source: std::io::Error,
     },
+    /// The home directory needed by a path could not be found.
     #[snafu(display("Unable to resolve directory: {directory}"))]
-    UnableToResolveDirectory { directory: String },
+    UnableToResolveDirectory {
+        /// The path that needs the home directory.
+        directory: String,
+    },
+    /// A prefix could not be removed from a path.
     #[snafu(display("Unable to strip prefix {prefix} from {file}"))]
     StripPrefixError {
+        /// The prefix to remove.
         prefix: String,
+        /// The path that failed.
         file: String,
+        /// The underlying error.
         source: std::path::StripPrefixError,
     },
 }

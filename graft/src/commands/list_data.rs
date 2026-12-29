@@ -19,6 +19,7 @@
 use crate::commands::ColorSupport;
 use std::path::PathBuf;
 
+/// The settings of a list command.
 #[derive(Debug)]
 pub struct ListData {
     pub(crate) target: PathBuf,
@@ -28,6 +29,7 @@ pub struct ListData {
 }
 
 impl ListData {
+    /// Creates the settings of a list command.
     #[must_use]
     pub const fn new(
         target: PathBuf,

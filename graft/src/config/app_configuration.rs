@@ -31,8 +31,10 @@ use std::path::Path;
 use supports_color::Stream;
 use tracing_appender::non_blocking::WorkerGuard;
 
+/// The name of the configuration file in the user's configuration directory.
 pub const GLOBAL_CONFIG_FILE: &str = "config.toml";
 
+/// The name of the configuration file in the current working directory.
 pub const DEFAULT_CONFIG_FILE: &str = ".graft.toml";
 
 const DEFAULT_IGNORE: &[&str] = &[
@@ -56,9 +58,13 @@ const DEFAULT_IGNORE: &[&str] = &[
     "^/.DS_Store",
 ];
 
+/// The loaded configuration combined with the ignored and override patterns.
+#[derive(Debug)]
 pub struct AppConfiguration {
     config: Config,
+    /// The patterns of the items that are not stowed.
     pub ignored: HashSet<String>,
+    /// The patterns of the items that are always stowed.
     pub overrides: HashSet<String>,
 }
 
@@ -177,6 +183,7 @@ impl AppConfiguration {
         )
     }
 
+    /// Returns the color support for `stream`, which defaults to stdout.
     #[must_use]
     pub fn color_support(&self, stream: Option<Stream>) -> ColorSupport {
         if self.config.color.enabled && supports_color::on(stream.unwrap_or(Stream::Stdout)).is_some() {
@@ -186,6 +193,7 @@ impl AppConfiguration {
         }
     }
 
+    /// Returns the color support for `stream`, which defaults to stdout, moving the color settings out of the configuration.
     #[must_use]
     pub fn take_color_support(&mut self, stream: Option<Stream>) -> ColorSupport {
         if self.config.color.enabled && supports_color::on(stream.unwrap_or(Stream::Stdout)).is_some() {
@@ -197,31 +205,37 @@ impl AppConfiguration {
         }
     }
 
+    /// Returns the configured linking strategy.
     #[must_use]
     pub const fn linking_strategy(&self) -> LinkingStrategy {
         self.config.stow.linking_strategy
     }
 
+    /// Returns the configured regex strategy.
     #[must_use]
     pub const fn regex_strategy(&self) -> RegexStrategy {
         self.config.stow.regex_strategy
     }
 
+    /// Returns the configured matching strategy.
     #[must_use]
     pub const fn matching_strategy(&self) -> MatchingStrategy {
         self.config.stow.matching_strategy
     }
 
+    /// Returns the configured conflict strategy.
     #[must_use]
     pub const fn conflict_strategy(&self) -> ConflictStrategy {
         self.config.stow.conflict_strategy
     }
 
+    /// Returns the configured folder conflict strategy.
     #[must_use]
     pub const fn folder_conflict_strategy(&self) -> FolderConflictStrategy {
         self.config.stow.folder_conflict_strategy
     }
 
+    /// Returns whether operations are printed as they are performed.
     #[must_use]
     pub const fn printing(&self) -> bool {
         self.config.stow.printing_enabled

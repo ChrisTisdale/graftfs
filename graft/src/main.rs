@@ -16,9 +16,6 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#![warn(clippy::pedantic)]
-#![warn(clippy::nursery)]
-
 //!
 //! # Graft
 //!
@@ -91,9 +88,9 @@
 //!
 //! ## Configuration Location
 //!
-//! ### `MacOS`
+//! ### `macOS`
 //!
-//! On `MacOS`, the configuration files will be located in the following locations:
+//! On `macOS`, the configuration files will be located in the following locations:
 //!
 //! - If `XDG_CONFIG_HOME` is set, `$XDG_CONFIG_HOME/graft/config.toml`
 //! - If `XDG_CONFIG_HOME` is not set, `~/Library/Preferences/graft/config.toml`

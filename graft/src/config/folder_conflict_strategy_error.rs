@@ -18,11 +18,20 @@
 
 use snafu::Snafu;
 
+/// An error caused by an unsupported folder conflict strategy.
 #[derive(Debug, Snafu)]
 #[non_exhaustive]
 pub enum FolderConflictStrategyError {
+    /// The number is not a supported folder conflict strategy.
     #[snafu(display("Invalid folder conflict strategy: {strategy}"))]
-    InvalidFolderConflictStrategy { strategy: i64 },
+    InvalidFolderConflictStrategy {
+        /// The unsupported value.
+        strategy: i64,
+    },
+    /// The text is not a supported folder conflict strategy.
     #[snafu(display("Invalid folder conflict strategy: {strategy}"))]
-    InvalidFolderConflictStrategyString { strategy: String },
+    InvalidFolderConflictStrategyString {
+        /// The unsupported value.
+        strategy: String,
+    },
 }

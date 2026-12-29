@@ -19,6 +19,7 @@
 use crate::commands::{StowData, StowOptions, UnstowData};
 use std::path::PathBuf;
 
+/// The settings of a restow command.
 #[derive(Debug)]
 pub struct RestowData {
     pub(crate) unstow_data: UnstowData,
@@ -50,6 +51,7 @@ impl AsRef<StowData> for RestowData {
 }
 
 impl RestowData {
+    /// Creates the settings of a restow command.
     #[must_use]
     pub fn new(target: PathBuf, packages: Vec<PathBuf>, options: StowOptions) -> Self {
         Self {

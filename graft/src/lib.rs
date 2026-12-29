@@ -16,24 +16,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#![warn(clippy::pedantic)]
-#![warn(clippy::nursery)]
+//! A symlink farm manager that stows packages of files into a target directory.
 
-#[allow(unused)]
 pub mod cli_args;
-#[allow(unused)]
 pub mod cli_errors;
-#[allow(unused)]
 pub mod command_line_args;
-#[allow(unused)]
 pub mod commands;
-#[allow(unused)]
 pub mod config;
-#[allow(unused)]
 pub mod executor;
-#[allow(unused)]
 pub mod shell;
-#[allow(unused)]
 pub mod shell_converter_error;
 
 pub use crate::cli_errors::CliError;
