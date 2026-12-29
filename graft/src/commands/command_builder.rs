@@ -247,11 +247,11 @@ impl<T: CommandOperation + Default> UnstowCommandBuilder<T> {
         let target = self
             .builder
             .target
-            .map_or_else(|| Err(CommandBuildError::MissingTargetDirectory), Ok)?;
+            .ok_or(CommandBuildError::MissingTargetDirectory)?;
         let directory = self
             .builder
             .packages
-            .map_or_else(|| Err(CommandBuildError::MissingStowDirectory), Ok)?;
+            .ok_or(CommandBuildError::MissingStowDirectory)?;
 
         let data = UnstowData::new(target, directory, self.builder.dot_file_prefix);
         Ok(Command::Unstow(CommandData {
@@ -422,11 +422,11 @@ impl<T: CommandOperation + Default> StowCommandBuilder<T> {
         let target = self
             .builder
             .target
-            .map_or_else(|| Err(CommandBuildError::MissingTargetDirectory), Ok)?;
+            .ok_or(CommandBuildError::MissingTargetDirectory)?;
         let directory = self
             .builder
             .packages
-            .map_or_else(|| Err(CommandBuildError::MissingStowDirectory), Ok)?;
+            .ok_or(CommandBuildError::MissingStowDirectory)?;
 
         let stow_options = StowOptions::new(
             self.builder.dot_file_prefix,
@@ -595,11 +595,11 @@ impl<T: CommandOperation + Default> RestowCommandBuilder<T> {
         let target = cmd
             .builder
             .target
-            .map_or_else(|| Err(CommandBuildError::MissingTargetDirectory), Ok)?;
+            .ok_or(CommandBuildError::MissingTargetDirectory)?;
         let directory = cmd
             .builder
             .packages
-            .map_or_else(|| Err(CommandBuildError::MissingStowDirectory), Ok)?;
+            .ok_or(CommandBuildError::MissingStowDirectory)?;
 
         let stow_options = StowOptions::new(
             cmd.builder.dot_file_prefix,
@@ -703,11 +703,11 @@ impl<T: CommandOperation + Default> ListCommandBuilder<T> {
         let target = self
             .builder
             .target
-            .map_or_else(|| Err(CommandBuildError::MissingTargetDirectory), Ok)?;
+            .ok_or(CommandBuildError::MissingTargetDirectory)?;
         let directory = self
             .builder
             .packages
-            .map_or_else(|| Err(CommandBuildError::MissingStowDirectory), Ok)?;
+            .ok_or(CommandBuildError::MissingStowDirectory)?;
 
         let data = ListData::new(
             target,
